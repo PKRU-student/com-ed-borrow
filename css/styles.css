@@ -726,20 +726,20 @@ tbody tr:last-child td {
 }
 
 /* Footer */
+.footer-credit {
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--primary);
+    padding: 16px 16px 4px;
+    line-height: 1.5;
+}
+
 .footer-status {
     text-align: center;
     font-size: 0.82rem;
     color: var(--text-light);
-    padding: 16px 16px 6px;
-}
-
-.footer-credit {
-    text-align: center;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--primary);
     padding: 4px 16px 20px;
-    line-height: 1.5;
 }
 
 .hidden {
