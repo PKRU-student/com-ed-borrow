@@ -1,6 +1,12 @@
 (function () {
     'use strict';
 
+    // Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    let activeTab = 'tabBorrow';
+
+    // Borrow elements
     const studentIdInput = document.getElementById('studentId');
     const studentNameInput = document.getElementById('studentName');
     const equipmentSelect = document.getElementById('equipmentSelect');
@@ -15,21 +21,43 @@
     const photoPreview = document.getElementById('photoPreview');
     const cameraPlaceholder = document.getElementById('cameraPlaceholder');
     const faceGuide = document.getElementById('faceGuide');
-    const captureCanvas = document.getElementById('captureCanvas');
-
     const btnStartCamera = document.getElementById('btnStartCamera');
     const btnCapturePhoto = document.getElementById('btnCapturePhoto');
     const btnRetakePhoto = document.getElementById('btnRetakePhoto');
     const btnRefreshEquipment = document.getElementById('btnRefreshEquipment');
     const btnSubmitBorrow = document.getElementById('btnSubmitBorrow');
     const photoStatus = document.getElementById('photoStatus');
-
     const borrowForm = document.getElementById('borrowForm');
+
+    // Return elements
+    const returnSearchInput = document.getElementById('returnSearchInput');
+    const returnEquipmentSelect = document.getElementById('returnEquipmentSelect');
+    const returnCountHint = document.getElementById('returnCountHint');
+    const selectedReturnBox = document.getElementById('selectedReturnBox');
+    const returnEqImage = document.getElementById('returnEqImage');
+    const returnEqTitle = document.getElementById('returnEqTitle');
+    const returnBorrowerMeta = document.getElementById('returnBorrowerMeta');
+    const returnNoteInput = document.getElementById('returnNoteInput');
+    const btnRefreshReturnList = document.getElementById('btnRefreshReturnList');
+    const btnSubmitReturn = document.getElementById('btnSubmitReturn');
+    const returnForm = document.getElementById('returnForm');
+
+    const returnCamVideo = document.getElementById('returnCamVideo');
+    const returnPhotoPreview = document.getElementById('returnPhotoPreview');
+    const returnCamPlaceholder = document.getElementById('returnCamPlaceholder');
+    const btnStartReturnCam = document.getElementById('btnStartReturnCam');
+    const btnCaptureReturnPhoto = document.getElementById('btnCaptureReturnPhoto');
+    const btnRetakeReturnPhoto = document.getElementById('btnRetakeReturnPhoto');
+    const returnPhotoStatus = document.getElementById('returnPhotoStatus');
+
+    // Shared UI
+    const captureCanvas = document.getElementById('captureCanvas');
     const alertBox = document.getElementById('alertBox');
     const modeBanner = document.getElementById('modeBanner');
     const footerStatus = document.getElementById('footerStatus');
 
     const receiptModal = document.getElementById('receiptModal');
+    const receiptTitle = document.getElementById('receiptTitle');
     const receiptContent = document.getElementById('receiptContent');
     const btnCloseReceipt = document.getElementById('btnCloseReceipt');
     const btnReceiptDone = document.getElementById('btnReceiptDone');
@@ -38,9 +66,9 @@
     const eqZoomImg = document.getElementById('eqZoomImg');
     const btnCloseEqZoom = document.getElementById('btnCloseEqZoom');
 
-    let mediaStream = null;
-    let capturedPhotoDataUrl = '';
     let equipmentCache = [];
+    let logsCache = [];
+    let lastReceiptAction = 'borrow';
 
     function escapeHtml(str) {
         return String(str || '')
@@ -61,15 +89,8 @@
         alertBox.classList.add('hidden');
     }
 
-    function updateSubmitState() {
-        const sid = studentIdInput.value.trim();
-        const sname = studentNameInput.value.trim();
-        const eq = equipmentSelect.value;
-        const hasPhoto = Boolean(capturedPhotoDataUrl);
-        btnSubmitBorrow.disabled = !(sid && sname && eq && hasPhoto);
-    }
-
     function formatThaiDateTime(iso) {
+        if (!iso) return '-';
         try {
             return new Date(iso).toLocaleString('th-TH', {
                 year: 'numeric',
@@ -84,59 +105,222 @@
         }
     }
 
-    async function loadEquipmentList() {
-        try {
-            const state = await window.AppStorage.getState();
-            equipmentCache = Array.isArray(state.equipment) ? state.equipment : [];
-            const prevVal = equipmentSelect.value;
+    // Reusable camera controller so Borrow and Return share identical safe camera logic
+    function createCameraController(cfg) {
+        let stream = null;
+        let photoDataUrl = '';
 
-            equipmentSelect.innerHTML = '';
+        function stop() {
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            cfg.videoEl.srcObject = null;
+        }
 
-            if (equipmentCache.length === 0) {
-                const opt = document.createElement('option');
-                opt.value = '';
-                opt.textContent = '-- ยังไม่มีอุปกรณ์ในระบบ (กรุณาติดต่อเจ้าหน้าที่) --';
-                equipmentSelect.appendChild(opt);
-                equipmentCountHint.textContent = 'ยังไม่มีรายการอุปกรณ์';
-                selectedEquipmentBox.classList.add('hidden');
-                updateSubmitState();
+        async function start() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cfg.placeholderEl.innerHTML = 'เบราว์เซอร์หรือโหมดนี้ไม่รองรับการเปิดกล้อง<br><small>กรุณาเปิดระบบผ่าน <strong>start.bat</strong> หรือเว็บ HTTPS</small>';
+                cfg.placeholderEl.classList.remove('hidden');
+                cfg.captureBtn.disabled = true;
                 return;
             }
 
-            const defaultOpt = document.createElement('option');
-            defaultOpt.value = '';
-            defaultOpt.textContent = '-- เลือกอุปกรณ์ที่ต้องการยืม --';
-            equipmentSelect.appendChild(defaultOpt);
+            try {
+                stop();
+                cfg.placeholderEl.textContent = 'กำลังเปิดกล้อง...';
+                cfg.placeholderEl.classList.remove('hidden');
+                cfg.previewEl.classList.add('hidden');
 
-            let availableCount = 0;
-            const sorted = equipmentCache.slice().sort((a, b) => {
-                if (a.status !== b.status) return a.status === 'available' ? -1 : 1;
-                return String(a.name).localeCompare(String(b.name), 'th');
-            });
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
 
-            sorted.forEach(item => {
-                const opt = document.createElement('option');
-                opt.value = item.code;
-                if (item.status === 'available') {
-                    availableCount++;
-                    opt.textContent = item.name + ' (รหัส: ' + item.code + ')';
-                } else {
-                    opt.textContent = item.name + ' (รหัส: ' + item.code + ') — กำลังถูกยืมอยู่';
-                    opt.disabled = true;
+                cfg.videoEl.srcObject = stream;
+                await cfg.videoEl.play();
+
+                cfg.placeholderEl.classList.add('hidden');
+                cfg.videoEl.classList.remove('hidden');
+                if (cfg.guideEl) cfg.guideEl.classList.remove('hidden');
+
+                cfg.captureBtn.disabled = false;
+                cfg.captureBtn.classList.remove('hidden');
+                cfg.retakeBtn.classList.add('hidden');
+                cfg.startBtn.classList.add('hidden');
+
+                if (!photoDataUrl) {
+                    cfg.statusEl.innerHTML = cfg.readyText;
+                    cfg.statusEl.style.color = 'var(--primary)';
                 }
-                equipmentSelect.appendChild(opt);
-            });
-
-            if (prevVal && sorted.some(e => e.code === prevVal && e.status === 'available')) {
-                equipmentSelect.value = prevVal;
+            } catch (err) {
+                cfg.placeholderEl.innerHTML = 'ไม่สามารถเปิดกล้องได้: ' + escapeHtml(err.message) +
+                    '<br><small>กรุณากดอนุญาตการใช้กล้อง แล้วกดปุ่ม "เปิดกล้อง" อีกครั้ง</small>';
+                cfg.placeholderEl.classList.remove('hidden');
+                cfg.videoEl.classList.add('hidden');
+                if (cfg.guideEl) cfg.guideEl.classList.add('hidden');
+                cfg.captureBtn.disabled = true;
+                cfg.startBtn.classList.remove('hidden');
             }
+        }
 
-            equipmentCountHint.textContent = 'พร้อมให้ยืม ' + availableCount + ' รายการ จากทั้งหมด ' + equipmentCache.length + ' รายการ';
-            renderSelectedEquipmentInfo();
-            updateSubmitState();
+        function capture() {
+            if (!stream || cfg.videoEl.readyState < 2) {
+                showAlert('กล้องยังไม่พร้อม กรุณารอสักครู่หรือกดเปิดกล้องอีกครั้ง', 'warning');
+                return;
+            }
+            const vw = cfg.videoEl.videoWidth || 640;
+            const vh = cfg.videoEl.videoHeight || 480;
+            const maxW = 640;
+            const scale = vw > maxW ? (maxW / vw) : 1;
+            captureCanvas.width = Math.round(vw * scale);
+            captureCanvas.height = Math.round(vh * scale);
+
+            const ctx = captureCanvas.getContext('2d');
+            ctx.save();
+            ctx.translate(captureCanvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(cfg.videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
+            ctx.restore();
+
+            photoDataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
+            cfg.previewEl.src = photoDataUrl;
+            cfg.previewEl.classList.remove('hidden');
+            cfg.videoEl.classList.add('hidden');
+            if (cfg.guideEl) cfg.guideEl.classList.add('hidden');
+
+            cfg.captureBtn.classList.add('hidden');
+            cfg.retakeBtn.classList.remove('hidden');
+
+            cfg.statusEl.innerHTML = cfg.capturedText;
+            cfg.statusEl.style.color = 'var(--success)';
+
+            stop();
+            cfg.onChange();
+        }
+
+        function reset(restartCamera) {
+            photoDataUrl = '';
+            cfg.previewEl.src = '';
+            cfg.previewEl.classList.add('hidden');
+            cfg.statusEl.innerHTML = cfg.requiredText;
+            cfg.statusEl.style.color = 'var(--text-light)';
+            cfg.onChange();
+            if (restartCamera) start();
+        }
+
+        cfg.startBtn.addEventListener('click', start);
+        cfg.captureBtn.addEventListener('click', capture);
+        cfg.retakeBtn.addEventListener('click', () => reset(true));
+
+        return {
+            start,
+            stop,
+            reset,
+            getPhoto: () => photoDataUrl
+        };
+    }
+
+    const borrowCam = createCameraController({
+        videoEl: cameraVideo,
+        previewEl: photoPreview,
+        placeholderEl: cameraPlaceholder,
+        guideEl: faceGuide,
+        startBtn: btnStartCamera,
+        captureBtn: btnCapturePhoto,
+        retakeBtn: btnRetakePhoto,
+        statusEl: photoStatus,
+        readyText: '📷 กล้องพร้อมแล้ว กรุณามองตรงแล้วกดปุ่ม <strong>ถ่ายภาพหน้าตรง</strong>',
+        capturedText: '✅ <strong>ถ่ายภาพหน้าตรงยืนยันเรียบร้อยแล้ว</strong>',
+        requiredText: '⚠️ ต้องถ่ายภาพหน้าตรงจากกล้องสดจึงจะสามารถยืนยันการยืมได้',
+        onChange: updateSubmitState
+    });
+
+    const returnCam = createCameraController({
+        videoEl: returnCamVideo,
+        previewEl: returnPhotoPreview,
+        placeholderEl: returnCamPlaceholder,
+        guideEl: null,
+        startBtn: btnStartReturnCam,
+        captureBtn: btnCaptureReturnPhoto,
+        retakeBtn: btnRetakeReturnPhoto,
+        statusEl: returnPhotoStatus,
+        readyText: '📷 กล้องพร้อมแล้ว กดปุ่ม <strong>ถ่ายภาพตอนคืน</strong> เพื่อยืนยัน',
+        capturedText: '✅ <strong>ถ่ายภาพยืนยันการคืนเรียบร้อยแล้ว</strong>',
+        requiredText: '⚠️ บังคับถ่ายภาพอุปกรณ์หรือผู้คืนจากกล้องสดก่อนยืนยันการคืน',
+        onChange: updateReturnSubmitState
+    });
+
+    function updateSubmitState() {
+        const sid = studentIdInput.value.trim();
+        const sname = studentNameInput.value.trim();
+        const eq = equipmentSelect.value;
+        btnSubmitBorrow.disabled = !(sid && sname && eq && borrowCam.getPhoto());
+    }
+
+    function updateReturnSubmitState() {
+        const eq = returnEquipmentSelect.value;
+        btnSubmitReturn.disabled = !(eq && returnCam.getPhoto());
+    }
+
+    async function loadAllState() {
+        try {
+            const state = await window.AppStorage.getState();
+            equipmentCache = Array.isArray(state.equipment) ? state.equipment : [];
+            logsCache = Array.isArray(state.logs) ? state.logs : [];
+            renderBorrowDropdown();
+            renderReturnDropdown();
         } catch (err) {
             showAlert('โหลดรายการอุปกรณ์ไม่สำเร็จ: ' + err.message, 'danger');
         }
+    }
+
+    function renderBorrowDropdown() {
+        const prevVal = equipmentSelect.value;
+        equipmentSelect.innerHTML = '';
+
+        if (equipmentCache.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '-- ยังไม่มีอุปกรณ์ในระบบ (กรุณาติดต่อเจ้าหน้าที่) --';
+            equipmentSelect.appendChild(opt);
+            equipmentCountHint.textContent = 'ยังไม่มีรายการอุปกรณ์';
+            selectedEquipmentBox.classList.add('hidden');
+            updateSubmitState();
+            return;
+        }
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = '-- เลือกอุปกรณ์ที่ต้องการยืม --';
+        equipmentSelect.appendChild(defaultOpt);
+
+        let availableCount = 0;
+        const sorted = equipmentCache.slice().sort((a, b) => {
+            if (a.status !== b.status) return a.status === 'available' ? -1 : 1;
+            return String(a.name).localeCompare(String(b.name), 'th');
+        });
+
+        sorted.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.code;
+            if (item.status === 'available') {
+                availableCount++;
+                opt.textContent = item.name + ' (รหัส: ' + item.code + ')';
+            } else {
+                opt.textContent = item.name + ' (รหัส: ' + item.code + ') — กำลังถูกยืมอยู่';
+                opt.disabled = true;
+            }
+            equipmentSelect.appendChild(opt);
+        });
+
+        if (prevVal && sorted.some(e => e.code === prevVal && e.status === 'available')) {
+            equipmentSelect.value = prevVal;
+        }
+
+        equipmentCountHint.textContent = 'พร้อมให้ยืม ' + availableCount + ' รายการ จากทั้งหมด ' + equipmentCache.length + ' รายการ';
+        renderSelectedEquipmentInfo();
+        updateSubmitState();
     }
 
     function renderSelectedEquipmentInfo() {
@@ -163,116 +347,99 @@
         selectedEquipmentBox.classList.remove('hidden');
     }
 
-    function stopCameraStream() {
-        if (mediaStream) {
-            mediaStream.getTracks().forEach(track => track.stop());
-            mediaStream = null;
-        }
-        cameraVideo.srcObject = null;
+    function getActiveBorrowLog(eq) {
+        return logsCache.find(l => l.id === eq.currentBorrowId) ||
+            logsCache.slice().reverse().find(l => l.equipmentCode === eq.code && l.status === 'borrowed') ||
+            null;
     }
 
-    async function startCamera() {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            cameraPlaceholder.innerHTML = 'เบราว์เซอร์หรือโหมดนี้ไม่รองรับการเปิดกล้อง<br><small>กรุณาเปิดระบบผ่าน <strong>start.bat</strong> บน Chrome/Edge</small>';
-            cameraPlaceholder.classList.remove('hidden');
-            btnCapturePhoto.disabled = true;
+    function renderReturnDropdown() {
+        const q = returnSearchInput.value.trim().toLowerCase();
+        const prevVal = returnEquipmentSelect.value;
+        const borrowedEqs = equipmentCache.filter(e => e.status === 'borrowed');
+
+        const filtered = borrowedEqs.filter(eq => {
+            if (!q) return true;
+            const log = getActiveBorrowLog(eq);
+            const hay = [
+                eq.code,
+                eq.name,
+                log ? log.studentId : '',
+                log ? log.studentName : ''
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+
+        returnEquipmentSelect.innerHTML = '';
+
+        if (borrowedEqs.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '-- ไม่มีอุปกรณ์ที่กำลังถูกยืมอยู่ในขณะนี้ --';
+            returnEquipmentSelect.appendChild(opt);
+            returnCountHint.textContent = 'ไม่มีรายการค้างคืน';
+            selectedReturnBox.classList.add('hidden');
+            updateReturnSubmitState();
             return;
         }
 
-        try {
-            stopCameraStream();
-            cameraPlaceholder.textContent = 'กำลังเปิดกล้อง...';
-            cameraPlaceholder.classList.remove('hidden');
-            photoPreview.classList.add('hidden');
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = '-- เลือกอุปกรณ์ที่ต้องการคืน --';
+        returnEquipmentSelect.appendChild(defaultOpt);
 
-            mediaStream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 640 },
-                    height: { ideal: 480 }
-                },
-                audio: false
-            });
+        filtered.forEach(eq => {
+            const log = getActiveBorrowLog(eq);
+            const borrower = log ? (' — ผู้ยืม: ' + log.studentId + ' ' + log.studentName) : '';
+            const opt = document.createElement('option');
+            opt.value = eq.code;
+            opt.textContent = eq.name + ' (รหัส: ' + eq.code + ')' + borrower;
+            returnEquipmentSelect.appendChild(opt);
+        });
 
-            cameraVideo.srcObject = mediaStream;
-            await cameraVideo.play();
-
-            cameraPlaceholder.classList.add('hidden');
-            cameraVideo.classList.remove('hidden');
-            faceGuide.classList.remove('hidden');
-            btnCapturePhoto.disabled = false;
-            btnCapturePhoto.classList.remove('hidden');
-            btnRetakePhoto.classList.add('hidden');
-            btnStartCamera.classList.add('hidden');
-
-            if (!capturedPhotoDataUrl) {
-                photoStatus.innerHTML = '📷 กล้องพร้อมแล้ว กรุณามองตรงแล้วกดปุ่ม <strong>ถ่ายภาพหน้าตรง</strong>';
-                photoStatus.style.color = 'var(--primary)';
-            }
-        } catch (err) {
-            cameraPlaceholder.innerHTML = 'ไม่สามารถเปิดกล้องได้: ' + escapeHtml(err.message) +
-                '<br><small>กรุณากดอนุญาตการใช้กล้อง แล้วกดปุ่ม "เปิดกล้อง" อีกครั้ง</small>';
-            cameraPlaceholder.classList.remove('hidden');
-            cameraVideo.classList.add('hidden');
-            faceGuide.classList.add('hidden');
-            btnCapturePhoto.disabled = true;
-            btnStartCamera.classList.remove('hidden');
+        if (prevVal && filtered.some(e => e.code === prevVal)) {
+            returnEquipmentSelect.value = prevVal;
+        } else if (filtered.length === 1 && q) {
+            returnEquipmentSelect.value = filtered[0].code;
         }
+
+        returnCountHint.textContent = 'กำลังถูกยืมอยู่ ' + borrowedEqs.length + ' รายการ' + (q ? ' (ตรงกับคำค้น ' + filtered.length + ' รายการ)' : '');
+        renderSelectedReturnInfo();
+        updateReturnSubmitState();
     }
 
-    function captureFacePhoto() {
-        if (!mediaStream || cameraVideo.readyState < 2) {
-            showAlert('กล้องยังไม่พร้อม กรุณารอสักครู่หรือกดเปิดกล้องอีกครั้ง', 'warning');
+    function renderSelectedReturnInfo() {
+        const code = returnEquipmentSelect.value;
+        const eq = equipmentCache.find(e => e.code === code);
+        if (!eq) {
+            selectedReturnBox.classList.add('hidden');
+            returnEqImage.src = '';
+            returnEqImage.classList.add('hidden');
             return;
         }
-
-        const vw = cameraVideo.videoWidth || 640;
-        const vh = cameraVideo.videoHeight || 480;
-        const maxW = 640;
-        const scale = vw > maxW ? (maxW / vw) : 1;
-        captureCanvas.width = Math.round(vw * scale);
-        captureCanvas.height = Math.round(vh * scale);
-
-        const ctx = captureCanvas.getContext('2d');
-        // Flip horizontally to match natural front-camera preview
-        ctx.save();
-        ctx.translate(captureCanvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(cameraVideo, 0, 0, captureCanvas.width, captureCanvas.height);
-        ctx.restore();
-
-        capturedPhotoDataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
-        photoPreview.src = capturedPhotoDataUrl;
-        photoPreview.classList.remove('hidden');
-        cameraVideo.classList.add('hidden');
-        faceGuide.classList.add('hidden');
-
-        btnCapturePhoto.classList.add('hidden');
-        btnRetakePhoto.classList.remove('hidden');
-
-        photoStatus.innerHTML = '✅ <strong>ถ่ายภาพหน้าตรงยืนยันเรียบร้อยแล้ว</strong>';
-        photoStatus.style.color = 'var(--success)';
-
-        stopCameraStream();
-        updateSubmitState();
+        const log = getActiveBorrowLog(eq);
+        if (eq.imageUrl) {
+            returnEqImage.src = eq.imageUrl;
+            returnEqImage.classList.remove('hidden');
+        } else {
+            returnEqImage.src = '';
+            returnEqImage.classList.add('hidden');
+        }
+        returnEqTitle.textContent = eq.name + ' (รหัส: ' + eq.code + ')';
+        returnBorrowerMeta.innerHTML = log
+            ? '<strong>ผู้ยืม:</strong> ' + escapeHtml(log.studentId) + ' — ' + escapeHtml(log.studentName) + '<br><strong>ยืมเมื่อ:</strong> ' + escapeHtml(formatThaiDateTime(log.borrowedAt))
+            : 'กำลังถูกยืมอยู่';
+        selectedReturnBox.classList.remove('hidden');
     }
 
-    function retakePhoto() {
-        capturedPhotoDataUrl = '';
-        photoPreview.src = '';
-        photoPreview.classList.add('hidden');
-        photoStatus.innerHTML = '⚠️ ต้องถ่ายภาพหน้าตรงจากกล้องสดจึงจะสามารถยืนยันการยืมได้';
-        photoStatus.style.color = 'var(--text-light)';
-        updateSubmitState();
-        startCamera();
-    }
-
-    function showReceipt(log) {
+    function showBorrowReceipt(log) {
+        lastReceiptAction = 'borrow';
         const eq = equipmentCache.find(e => e.code === log.equipmentCode);
         const eqImgHtml = (eq && eq.imageUrl)
             ? '<img src="' + escapeHtml(eq.imageUrl) + '" alt="รูปอุปกรณ์ที่ยืม" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border-strong);">'
             : '';
 
+        receiptTitle.textContent = '✅ บันทึกการยืมอุปกรณ์เรียบร้อย';
         receiptContent.innerHTML =
             '<div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">' +
                 '<div style="display:flex; gap:10px; flex-wrap:wrap;">' +
@@ -290,19 +457,62 @@
         receiptModal.classList.add('open');
     }
 
-    function resetFormAfterBorrow() {
-        receiptModal.classList.remove('open');
-        borrowForm.reset();
-        capturedPhotoDataUrl = '';
-        photoPreview.src = '';
-        photoPreview.classList.add('hidden');
-        selectedEquipmentBox.classList.add('hidden');
-        photoStatus.innerHTML = '⚠️ ต้องถ่ายภาพหน้าตรงจากกล้องสดจึงจะสามารถยืนยันการยืมได้';
-        photoStatus.style.color = 'var(--text-light)';
-        loadEquipmentList();
-        startCamera();
-        updateSubmitState();
+    function showReturnReceipt(log) {
+        lastReceiptAction = 'return';
+        receiptTitle.textContent = '📥 บันทึกการคืนอุปกรณ์เรียบร้อย';
+        const retImg = log && log.returnPhotoUrl ? log.returnPhotoUrl : '';
+        receiptContent.innerHTML =
+            '<div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">' +
+                (retImg ? '<img src="' + escapeHtml(retImg) + '" alt="ภาพยืนยันการคืน" style="width:130px;height:130px;object-fit:cover;border-radius:12px;border:2px solid var(--border-strong);">' : '') +
+                '<div style="flex:1; min-width:200px;">' +
+                    '<p style="margin:0 0 6px;"><strong>อุปกรณ์ที่คืน:</strong> ' + escapeHtml(log ? log.equipmentName : '-') + ' (' + escapeHtml(log ? log.equipmentCode : '-') + ')</p>' +
+                    '<p style="margin:0 0 6px;"><strong>ผู้คืน:</strong> ' + escapeHtml(log ? log.studentId : '-') + ' — ' + escapeHtml(log ? log.studentName : '-') + '</p>' +
+                    '<p style="margin:0 0 6px;"><strong>วัน-เวลายืม:</strong> ' + escapeHtml(log ? formatThaiDateTime(log.borrowedAt) : '-') + '</p>' +
+                    '<p style="margin:0 0 6px;"><strong>วัน-เวลาคืน:</strong> ' + escapeHtml(log ? formatThaiDateTime(log.returnedAt) : '-') + '</p>' +
+                    (log && log.returnNote ? '<p style="margin:0;"><strong>หมายเหตุ:</strong> ' + escapeHtml(log.returnNote) + '</p>' : '') +
+                '</div>' +
+            '</div>';
+        receiptModal.classList.add('open');
     }
+
+    function resetAfterReceipt() {
+        receiptModal.classList.remove('open');
+        if (lastReceiptAction === 'borrow') {
+            borrowForm.reset();
+            selectedEquipmentBox.classList.add('hidden');
+            borrowCam.reset(true);
+            loadAllState();
+            updateSubmitState();
+        } else {
+            returnForm.reset();
+            selectedReturnBox.classList.add('hidden');
+            returnCam.reset(true);
+            loadAllState();
+            updateReturnSubmitState();
+        }
+    }
+
+    function switchTab(tabId) {
+        if (activeTab === tabId) return;
+        activeTab = tabId;
+        hideAlert();
+
+        tabBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+        tabPanels.forEach(panel => panel.classList.toggle('hidden', panel.id !== tabId));
+
+        if (tabId === 'tabBorrow') {
+            returnCam.stop();
+            if (!borrowCam.getPhoto()) borrowCam.start();
+        } else {
+            borrowCam.stop();
+            loadAllState();
+            if (!returnCam.getPhoto()) returnCam.start();
+        }
+    }
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
 
     borrowForm.addEventListener('submit', async function (e) {
         e.preventDefault();
@@ -311,6 +521,7 @@
         const studentId = studentIdInput.value.trim();
         const studentName = studentNameInput.value.trim();
         const equipmentCode = equipmentSelect.value;
+        const photoDataUrl = borrowCam.getPhoto();
 
         if (!studentId) {
             showAlert('กรุณากรอกรหัสนักศึกษา', 'danger');
@@ -327,7 +538,7 @@
             equipmentSelect.focus();
             return;
         }
-        if (!capturedPhotoDataUrl) {
+        if (!photoDataUrl) {
             showAlert('บังคับถ่ายภาพหน้าตรงเพื่อยืนยันการยืม กรุณากดถ่ายภาพก่อนยืนยัน', 'danger');
             return;
         }
@@ -340,15 +551,52 @@
                 equipmentCode,
                 studentId,
                 studentName,
-                photoDataUrl: capturedPhotoDataUrl
+                photoDataUrl
             });
-            showReceipt(res.log);
+            showBorrowReceipt(res.log);
         } catch (err) {
             showAlert(err.message, 'danger');
-            await loadEquipmentList();
+            await loadAllState();
         } finally {
             btnSubmitBorrow.textContent = '✅ ยืนยันการยืมอุปกรณ์';
             updateSubmitState();
+        }
+    });
+
+    returnForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        hideAlert();
+
+        const equipmentCode = returnEquipmentSelect.value;
+        const returnNote = returnNoteInput.value.trim();
+        const returnPhotoDataUrl = returnCam.getPhoto();
+
+        if (!equipmentCode) {
+            showAlert('กรุณาเลือกอุปกรณ์ที่ต้องการคืน', 'danger');
+            returnEquipmentSelect.focus();
+            return;
+        }
+        if (!returnPhotoDataUrl) {
+            showAlert('บังคับถ่ายภาพยืนยันการคืนอุปกรณ์ กรุณากดถ่ายภาพก่อนยืนยัน', 'danger');
+            return;
+        }
+
+        btnSubmitReturn.disabled = true;
+        btnSubmitReturn.textContent = '⏳ กำลังบันทึกการคืน...';
+
+        try {
+            const res = await window.AppStorage.returnEquipment({
+                equipmentCode,
+                returnNote,
+                returnPhotoDataUrl
+            });
+            showReturnReceipt(res.log);
+        } catch (err) {
+            showAlert(err.message, 'danger');
+            await loadAllState();
+        } finally {
+            btnSubmitReturn.textContent = '📥 ยืนยันการคืนอุปกรณ์';
+            updateReturnSubmitState();
         }
     });
 
@@ -359,13 +607,17 @@
         updateSubmitState();
     });
 
-    btnStartCamera.addEventListener('click', startCamera);
-    btnCapturePhoto.addEventListener('click', captureFacePhoto);
-    btnRetakePhoto.addEventListener('click', retakePhoto);
-    btnRefreshEquipment.addEventListener('click', loadEquipmentList);
+    returnSearchInput.addEventListener('input', renderReturnDropdown);
+    returnEquipmentSelect.addEventListener('change', function () {
+        renderSelectedReturnInfo();
+        updateReturnSubmitState();
+    });
 
-    btnCloseReceipt.addEventListener('click', resetFormAfterBorrow);
-    btnReceiptDone.addEventListener('click', resetFormAfterBorrow);
+    btnRefreshEquipment.addEventListener('click', loadAllState);
+    btnRefreshReturnList.addEventListener('click', loadAllState);
+
+    btnCloseReceipt.addEventListener('click', resetAfterReceipt);
+    btnReceiptDone.addEventListener('click', resetAfterReceipt);
 
     selectedEqImage.addEventListener('click', function () {
         if (!selectedEqImage.src) return;
@@ -378,7 +630,7 @@
         if (e.target === eqPhotoZoomModal) eqPhotoZoomModal.classList.remove('open');
     });
 
-    window.addEventListener('focus', loadEquipmentList);
+    window.addEventListener('focus', loadAllState);
 
     async function bootstrap() {
         const mode = await window.AppStorage.init();
@@ -393,8 +645,8 @@
                 modeBanner.classList.remove('hidden');
             }
         }
-        await loadEquipmentList();
-        startCamera();
+        await loadAllState();
+        borrowCam.start();
     }
 
     bootstrap();

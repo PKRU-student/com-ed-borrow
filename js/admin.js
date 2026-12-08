@@ -70,10 +70,30 @@
     const photoModalCaption = document.getElementById('photoModalCaption');
     const btnClosePhotoModal = document.getElementById('btnClosePhotoModal');
 
+    // Return Modal elements
+    const returnModal = document.getElementById('returnModal');
+    const btnCloseReturnModal = document.getElementById('btnCloseReturnModal');
+    const btnCancelReturnModal = document.getElementById('btnCancelReturnModal');
+    const returnModalAlert = document.getElementById('returnModalAlert');
+    const returnModalInfo = document.getElementById('returnModalInfo');
+    const adminReturnForm = document.getElementById('adminReturnForm');
+    const adminReturnCode = document.getElementById('adminReturnCode');
+    const adminReturnNote = document.getElementById('adminReturnNote');
+    const adminRetCamPlaceholder = document.getElementById('adminRetCamPlaceholder');
+    const adminRetCamVideo = document.getElementById('adminRetCamVideo');
+    const adminRetPhotoPreview = document.getElementById('adminRetPhotoPreview');
+    const btnAdminRetStartCam = document.getElementById('btnAdminRetStartCam');
+    const btnAdminRetCapture = document.getElementById('btnAdminRetCapture');
+    const btnAdminRetRetake = document.getElementById('btnAdminRetRetake');
+    const adminRetPhotoStatus = document.getElementById('adminRetPhotoStatus');
+    const btnConfirmAdminReturn = document.getElementById('btnConfirmAdminReturn');
+
     let appState = { equipment: [], logs: [] };
     let lastCheckedCode = '';
     let pendingEquipImageDataUrl = '';
     let removeEquipImageFlag = false;
+    let adminReturnStream = null;
+    let adminReturnPhotoDataUrl = '';
 
     function escapeHtml(str) {
         return String(str || '')
@@ -338,17 +358,102 @@
         checkScanResult.classList.remove('hidden');
     }
 
-    async function handleReturnEquipment(code, name, studentName) {
-        const note = prompt('ยืนยันรับคืนอุปกรณ์: ' + name + ' (จาก ' + studentName + ')\nระบุหมายเหตุการคืน (ถ้ามี หรือเว้นว่างแล้วกด OK):', '');
-        if (note === null) return;
-
-        try {
-            await window.AppStorage.returnEquipment({ equipmentCode: code, returnNote: note });
-            showAdminAlert('รับคืนอุปกรณ์ "' + name + '" เรียบร้อยแล้ว', 'success');
-            await refreshState();
-        } catch (err) {
-            showAdminAlert(err.message, 'danger');
+    function stopAdminReturnCamera() {
+        if (adminReturnStream) {
+            adminReturnStream.getTracks().forEach(t => t.stop());
+            adminReturnStream = null;
         }
+        adminRetCamVideo.srcObject = null;
+    }
+
+    async function startAdminReturnCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            adminRetCamPlaceholder.innerHTML = 'เบราว์เซอร์ไม่รองรับการเปิดกล้อง';
+            adminRetCamPlaceholder.classList.remove('hidden');
+            btnAdminRetCapture.disabled = true;
+            return;
+        }
+        try {
+            stopAdminReturnCamera();
+            adminRetCamPlaceholder.textContent = 'กำลังเปิดกล้อง...';
+            adminRetCamPlaceholder.classList.remove('hidden');
+            adminRetPhotoPreview.classList.add('hidden');
+
+            adminReturnStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                audio: false
+            });
+            adminRetCamVideo.srcObject = adminReturnStream;
+            await adminRetCamVideo.play();
+
+            adminRetCamPlaceholder.classList.add('hidden');
+            adminRetCamVideo.classList.remove('hidden');
+            btnAdminRetCapture.disabled = false;
+            btnAdminRetCapture.classList.remove('hidden');
+            btnAdminRetRetake.classList.add('hidden');
+            btnAdminRetStartCam.classList.add('hidden');
+
+            if (!adminReturnPhotoDataUrl) {
+                adminRetPhotoStatus.innerHTML = '📷 กล้องพร้อมแล้ว กดปุ่ม <strong>ถ่ายภาพตอนคืน</strong>';
+                adminRetPhotoStatus.style.color = 'var(--primary)';
+            }
+        } catch (err) {
+            adminRetCamPlaceholder.innerHTML = 'ไม่สามารถเปิดกล้องได้: ' + escapeHtml(err.message) + '<br><small>กรุณาอนุญาตการใช้กล้องแล้วกดเปิดกล้อง</small>';
+            adminRetCamPlaceholder.classList.remove('hidden');
+            adminRetCamVideo.classList.add('hidden');
+            btnAdminRetCapture.disabled = true;
+            btnAdminRetStartCam.classList.remove('hidden');
+        }
+    }
+
+    function captureAdminReturnPhoto() {
+        if (!adminReturnStream || adminRetCamVideo.readyState < 2) return;
+        const vw = adminRetCamVideo.videoWidth || 640;
+        const vh = adminRetCamVideo.videoHeight || 480;
+        const maxW = 640;
+        const scale = vw > maxW ? (maxW / vw) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vw * scale);
+        canvas.height = Math.round(vh * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(adminRetCamVideo, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        adminReturnPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        adminRetPhotoPreview.src = adminReturnPhotoDataUrl;
+        adminRetPhotoPreview.classList.remove('hidden');
+        adminRetCamVideo.classList.add('hidden');
+        btnAdminRetCapture.classList.add('hidden');
+        btnAdminRetRetake.classList.remove('hidden');
+        adminRetPhotoStatus.innerHTML = '✅ <strong>ถ่ายภาพยืนยันการคืนเรียบร้อยแล้ว</strong>';
+        adminRetPhotoStatus.style.color = 'var(--success)';
+        btnConfirmAdminReturn.disabled = false;
+        stopAdminReturnCamera();
+    }
+
+    function closeReturnModal() {
+        stopAdminReturnCamera();
+        returnModal.classList.remove('open');
+        adminReturnPhotoDataUrl = '';
+    }
+
+    function handleReturnEquipment(code, name, studentName) {
+        adminReturnCode.value = code;
+        adminReturnNote.value = '';
+        adminReturnPhotoDataUrl = '';
+        adminRetPhotoPreview.src = '';
+        adminRetPhotoPreview.classList.add('hidden');
+        returnModalAlert.classList.add('hidden');
+        btnConfirmAdminReturn.disabled = true;
+        btnConfirmAdminReturn.textContent = '✅ ยืนยันรับคืนอุปกรณ์';
+        adminRetPhotoStatus.innerHTML = '⚠️ ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้';
+        adminRetPhotoStatus.style.color = 'var(--text-light)';
+        returnModalInfo.innerHTML = '<strong>อุปกรณ์:</strong> ' + escapeHtml(name) + ' (<span class="mono">' + escapeHtml(code) + '</span>)<br><strong>ผู้ยืม:</strong> ' + escapeHtml(studentName);
+        returnModal.classList.add('open');
+        startAdminReturnCamera();
     }
 
     function renderActiveBorrowedTable() {
@@ -558,7 +663,7 @@
             .sort((a, b) => new Date(b.borrowedAt) - new Date(a.borrowedAt));
 
         if (logs.length === 0) {
-            historyTableBody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-light); padding:24px;">ยังไม่มีประวัติการใช้งานที่ตรงกับเงื่อนไข</td></tr>';
+            historyTableBody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-light); padding:24px;">ยังไม่มีประวัติการใช้งานที่ตรงกับเงื่อนไข</td></tr>';
             return;
         }
 
@@ -568,13 +673,17 @@
             const statusBadge = log.status === 'borrowed'
                 ? '<span class="badge badge-borrowed">กำลังยืมอยู่</span>'
                 : '<span class="badge badge-returned">คืนแล้ว</span>';
-            const photoHtml = log.photoUrl
-                ? '<img src="' + escapeHtml(log.photoUrl) + '" alt="ภาพยืนยัน" class="thumb-photo">'
+            const borrowPhotoHtml = log.photoUrl
+                ? '<img src="' + escapeHtml(log.photoUrl) + '" alt="ภาพตอนยืม" class="thumb-photo borrow-thumb">'
                 : '-';
+            const returnPhotoHtml = log.returnPhotoUrl
+                ? '<img src="' + escapeHtml(log.returnPhotoUrl) + '" alt="ภาพตอนคืน" class="thumb-photo return-thumb">'
+                : '<span style="color:var(--text-light); font-size:0.82rem;">-</span>';
 
             tr.innerHTML =
                 '<td>' + (idx + 1) + '</td>' +
-                '<td>' + photoHtml + '</td>' +
+                '<td>' + borrowPhotoHtml + '</td>' +
+                '<td>' + returnPhotoHtml + '</td>' +
                 '<td><strong>' + escapeHtml(log.equipmentName) + '</strong><div class="mono" style="font-size:0.8rem; color:var(--text-light);">' + escapeHtml(log.equipmentCode) + '</div></td>' +
                 '<td class="mono">' + escapeHtml(log.studentId) + '</td>' +
                 '<td>' + escapeHtml(log.studentName) + '</td>' +
@@ -583,9 +692,13 @@
                 '<td>' + escapeHtml(formatDuration(log.borrowedAt, log.returnedAt)) + '</td>' +
                 '<td>' + statusBadge + (log.returnNote ? '<div style="font-size:0.78rem; color:var(--text-light); margin-top:3px;">หมายเหตุ: ' + escapeHtml(log.returnNote) + '</div>' : '') + '</td>';
 
-            const img = tr.querySelector('.thumb-photo');
-            if (img) {
-                img.addEventListener('click', () => openPhotoZoom(log.photoUrl, log.studentName + ' (' + log.studentId + ')', 'ยืม ' + log.equipmentName + ' เมื่อ ' + formatThaiDateTime(log.borrowedAt)));
+            const bImg = tr.querySelector('.borrow-thumb');
+            if (bImg) {
+                bImg.addEventListener('click', () => openPhotoZoom(log.photoUrl, 'ภาพตอนยืม: ' + log.studentName + ' (' + log.studentId + ')', 'ยืม ' + log.equipmentName + ' เมื่อ ' + formatThaiDateTime(log.borrowedAt)));
+            }
+            const rImg = tr.querySelector('.return-thumb');
+            if (rImg) {
+                rImg.addEventListener('click', () => openPhotoZoom(log.returnPhotoUrl, 'ภาพตอนคืน: ' + log.studentName + ' (' + log.studentId + ')', 'คืน ' + log.equipmentName + ' เมื่อ ' + formatThaiDateTime(log.returnedAt)));
             }
             historyTableBody.appendChild(tr);
         });
@@ -754,6 +867,53 @@
     btnClosePhotoModal.addEventListener('click', () => photoModal.classList.remove('open'));
     photoModal.addEventListener('click', function (e) {
         if (e.target === photoModal) photoModal.classList.remove('open');
+    });
+
+    // Return modal events
+    btnAdminRetStartCam.addEventListener('click', startAdminReturnCamera);
+    btnAdminRetCapture.addEventListener('click', captureAdminReturnPhoto);
+    btnAdminRetRetake.addEventListener('click', function () {
+        adminReturnPhotoDataUrl = '';
+        adminRetPhotoPreview.src = '';
+        adminRetPhotoPreview.classList.add('hidden');
+        btnConfirmAdminReturn.disabled = true;
+        adminRetPhotoStatus.innerHTML = '⚠️ ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้';
+        adminRetPhotoStatus.style.color = 'var(--text-light)';
+        startAdminReturnCamera();
+    });
+    btnCloseReturnModal.addEventListener('click', closeReturnModal);
+    btnCancelReturnModal.addEventListener('click', closeReturnModal);
+    returnModal.addEventListener('click', function (e) {
+        if (e.target === returnModal) closeReturnModal();
+    });
+
+    adminReturnForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        returnModalAlert.classList.add('hidden');
+        const code = adminReturnCode.value.trim();
+        const note = adminReturnNote.value.trim();
+        if (!adminReturnPhotoDataUrl) {
+            returnModalAlert.textContent = 'บังคับถ่ายภาพตอนคืนก่อนยืนยันการรับคืน';
+            returnModalAlert.classList.remove('hidden');
+            return;
+        }
+        btnConfirmAdminReturn.disabled = true;
+        btnConfirmAdminReturn.textContent = '⏳ กำลังบันทึกการคืน...';
+        try {
+            await window.AppStorage.returnEquipment({
+                equipmentCode: code,
+                returnNote: note,
+                returnPhotoDataUrl: adminReturnPhotoDataUrl
+            });
+            closeReturnModal();
+            showAdminAlert('รับคืนอุปกรณ์รหัส "' + code + '" พร้อมภาพยืนยันเรียบร้อยแล้ว', 'success');
+            await refreshState();
+        } catch (err) {
+            returnModalAlert.textContent = err.message;
+            returnModalAlert.classList.remove('hidden');
+            btnConfirmAdminReturn.disabled = false;
+            btnConfirmAdminReturn.textContent = '✅ ยืนยันรับคืนอุปกรณ์';
+        }
     });
 
     window.addEventListener('focus', function () {

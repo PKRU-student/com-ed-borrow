@@ -276,7 +276,8 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>ภาพยืนยัน</th>
+                                <th>ภาพตอนยืม</th>
+                                <th>ภาพตอนคืน</th>
                                 <th>อุปกรณ์</th>
                                 <th>รหัสนักศึกษา</th>
                                 <th>ชื่อ-สกุล</th>
@@ -287,7 +288,7 @@
                             </tr>
                         </thead>
                         <tbody id="historyTableBody">
-                            <tr><td colspan="9" style="text-align:center; color:var(--text-light);">ยังไม่มีประวัติการใช้งาน</td></tr>
+                            <tr><td colspan="10" style="text-align:center; color:var(--text-light);">ยังไม่มีประวัติการใช้งาน</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -312,6 +313,51 @@
             <div class="no-print" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
                 <button type="button" id="btnDoPrint" class="btn btn-primary">🖨️ พิมพ์สติกเกอร์บาร์โค้ด</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Return Equipment Modal (Mandatory Photo) -->
+    <div id="returnModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 style="margin:0;">📥 บันทึกการคืนอุปกรณ์ (บังคับถ่ายภาพตอนคืน)</h3>
+                <button type="button" class="modal-close" id="btnCloseReturnModal">&times;</button>
+            </div>
+            <div id="returnModalAlert" class="alert alert-danger hidden"></div>
+            <div id="returnModalInfo" class="alert alert-info" style="margin-bottom:14px;"></div>
+
+            <form id="adminReturnForm">
+                <input type="hidden" id="adminReturnCode" value="">
+
+                <div class="form-group">
+                    <label class="form-label">ถ่ายภาพยืนยันการคืนอุปกรณ์ (บังคับ)<span class="required-star">*</span></label>
+                    <div class="camera-panel">
+                        <div class="camera-stage" style="aspect-ratio:4/3;">
+                            <div id="adminRetCamPlaceholder" class="camera-placeholder">กำลังเตรียมเปิดกล้อง...</div>
+                            <video id="adminRetCamVideo" class="mirror hidden" autoplay playsinline muted></video>
+                            <img id="adminRetPhotoPreview" class="hidden" alt="ภาพยืนยันการคืน">
+                        </div>
+                        <div class="camera-controls">
+                            <button type="button" id="btnAdminRetStartCam" class="btn btn-outline">📷 เปิดกล้อง</button>
+                            <button type="button" id="btnAdminRetCapture" class="btn btn-primary" disabled>📸 ถ่ายภาพตอนคืน</button>
+                            <button type="button" id="btnAdminRetRetake" class="btn btn-outline hidden">🔄 ถ่ายใหม่</button>
+                        </div>
+                        <div id="adminRetPhotoStatus" class="form-hint" style="margin-top:8px; text-align:center;">
+                            ⚠️ ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="adminReturnNote">หมายเหตุสภาพอุปกรณ์ตอนคืน (ไม่บังคับ)</label>
+                    <input type="text" id="adminReturnNote" class="form-control" placeholder="เช่น สภาพปกติ, อุปกรณ์ครบ" autocomplete="off">
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" id="btnCancelReturnModal" class="btn btn-outline">ยกเลิก</button>
+                    <button type="submit" id="btnConfirmAdminReturn" class="btn btn-success" disabled>✅ ยืนยันรับคืนอุปกรณ์</button>
+                </div>
+            </form>
         </div>
     </div>
 

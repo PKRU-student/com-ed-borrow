@@ -50,6 +50,7 @@
             studentId: r.student_id,
             studentName: r.student_name,
             photoUrl: r.photo_url,
+            returnPhotoUrl: r.return_photo_url || '',
             borrowedAt: r.borrowed_at,
             returnedAt: r.returned_at || null,
             returnNote: r.return_note || '',
@@ -511,9 +512,16 @@
         return { ok: true, log: logEntry };
     }
 
-    async function returnEquipment({ equipmentCode, returnNote }) {
+    async function returnEquipment({ equipmentCode, returnNote, returnPhotoDataUrl }) {
         const cleanCode = String(equipmentCode || '').trim();
         const cleanNote = String(returnNote || '').trim();
+        const cleanRetPhoto = String(returnPhotoDataUrl || '');
+        if (!cleanCode) {
+            throw new Error('กรุณาเลือกอุปกรณ์ที่ต้องการคืน');
+        }
+        if (!cleanRetPhoto) {
+            throw new Error('บังคับถ่ายภาพยืนยันการคืนอุปกรณ์ กรุณาถ่ายภาพก่อนยืนยัน');
+        }
 
         if (mode === 'supabase') {
             const eqRows = await sbFetch('/rest/v1/equipment?code=eq.' + encodeURIComponent(cleanCode) + '&select=*');
@@ -524,6 +532,8 @@
             }
 
             const nowIso = new Date().toISOString();
+            const retId = 'RET-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+            const uploadedReturnPhotoUrl = await sbUploadImage(cleanRetPhoto, 'return', retId);
             const logFilter = target.current_borrow_id
                 ? 'id=eq.' + encodeURIComponent(target.current_borrow_id)
                 : 'equipment_code=eq.' + encodeURIComponent(cleanCode) + '&status=eq.borrowed';
@@ -534,7 +544,8 @@
                 body: JSON.stringify({
                     status: 'returned',
                     returned_at: nowIso,
-                    return_note: cleanNote
+                    return_note: cleanNote,
+                    return_photo_url: uploadedReturnPhotoUrl
                 })
             });
 
@@ -550,7 +561,11 @@
         if (mode === 'server') {
             return await apiFetch('/api/return', {
                 method: 'POST',
-                body: JSON.stringify({ equipmentCode: cleanCode, returnNote: cleanNote })
+                body: JSON.stringify({
+                    equipmentCode: cleanCode,
+                    returnNote: cleanNote,
+                    returnPhotoDataUrl: cleanRetPhoto
+                })
             });
         }
 
@@ -567,6 +582,7 @@
             log.status = 'returned';
             log.returnedAt = new Date().toISOString();
             log.returnNote = cleanNote;
+            log.returnPhotoUrl = cleanRetPhoto;
         }
         target.status = 'available';
         target.currentBorrowId = null;
@@ -605,6 +621,7 @@
                     student_id: l.studentId,
                     student_name: l.studentName,
                     photo_url: l.photoUrl,
+                    return_photo_url: l.returnPhotoUrl || '',
                     borrowed_at: l.borrowedAt,
                     returned_at: l.returnedAt || null,
                     return_note: l.returnNote || '',
