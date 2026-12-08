@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแอดมิน — ระบบยืมอุปกรณ์ สาขาคอมพิวเตอร์ศึกษา</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="topbar no-print">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-icon">🛠️</div>
+                <div>
+                    <h1 class="brand-title">ระบบแอดมิน — สาขาคอมพิวเตอร์ศึกษา</h1>
+                    <p class="brand-subtitle">จัดการอุปกรณ์ ยิงบาร์โค้ดเช็คสถานะ รับคืน และตรวจสอบประวัติการใช้งาน</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a href="index.html" class="nav-pill">🎓 ไปหน้านักศึกษา</a>
+                <button type="button" id="btnLogout" class="nav-pill danger hidden">🚪 ออกจากระบบ</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Admin Login Gate -->
+    <section id="loginSection" class="login-shell">
+        <div class="login-card">
+            <div style="text-align:center; margin-bottom:20px;">
+                <div style="font-size:2.4rem; margin-bottom:6px;">🔐</div>
+                <h2 style="margin:0 0 6px;">เข้าสู่ระบบแอดมิน</h2>
+                <p style="margin:0; font-size:0.9rem; color:var(--text-muted);">ระบบยืมอุปกรณ์ สาขาคอมพิวเตอร์ศึกษา</p>
+            </div>
+
+            <div id="loginError" class="alert alert-danger hidden"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" for="adminPassword">รหัสผ่านแอดมิน</label>
+                    <div class="input-row">
+                        <input type="password" id="adminPassword" class="form-control mono" autocomplete="current-password" required autofocus>
+                        <button type="button" id="btnTogglePwd" class="btn btn-outline" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">เข้าสู่ระบบแอดมิน</button>
+            </form>
+
+            <div style="text-align:center; margin-top:16px;">
+                <a href="index.html" style="font-size:0.88rem; color:var(--text-muted);">← กลับไปยังหน้านักศึกษา</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin Dashboard -->
+    <main id="adminDashboard" class="container hidden">
+        <div id="adminAlert" class="alert hidden no-print"></div>
+
+        <!-- Summary Stats -->
+        <div class="grid-4 no-print">
+            <div class="stat-card blue">
+                <div class="stat-label">อุปกรณ์ทั้งหมด</div>
+                <div class="stat-value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">พร้อมให้ยืม</div>
+                <div class="stat-value" id="statAvailable">0</div>
+            </div>
+            <div class="stat-card amber">
+                <div class="stat-label">กำลังถูกยืมอยู่</div>
+                <div class="stat-value" id="statBorrowed">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">ประวัติการยืมทั้งหมด</div>
+                <div class="stat-value" id="statTotalLogs">0</div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs no-print">
+            <button type="button" class="tab-btn active" data-tab="tabCheck">🔍 เช็คอุปกรณ์ / ยิงบาร์โค้ด</button>
+            <button type="button" class="tab-btn" data-tab="tabEquipment">➕ เพิ่ม &amp; จัดการอุปกรณ์</button>
+            <button type="button" class="tab-btn" data-tab="tabHistory">📜 ประวัติการใช้งานแต่ละอุปกรณ์</button>
+        </div>
+
+        <!-- TAB 1: Barcode Check & Active Borrowed List -->
+        <section id="tabCheck" class="tab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">🔍 ยิงบาร์โค้ดเพื่อเช็คสถานะและผู้ยืม</h2>
+                    <button type="button" id="btnRefreshAll" class="btn btn-outline btn-sm">🔄 รีเฟรชข้อมูล</button>
+                </div>
+
+                <form id="checkBarcodeForm" class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="checkBarcodeInput">ยิงบาร์โค้ด หรือพิมพ์รหัสอุปกรณ์</label>
+                    <div class="input-row" style="flex-wrap:wrap;">
+                        <input
+                            type="text"
+                            id="checkBarcodeInput"
+                            class="form-control mono"
+                            placeholder="คลิกช่องนี้แล้วยิงบาร์โค้ดจากเครื่องสแกน หรือพิมพ์รหัสอุปกรณ์..."
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="btn btn-primary">🔎 ตรวจสอบ</button>
+                    </div>
+                    <span class="form-hint">รองรับเครื่องยิงบาร์โค้ด USB (ยิงแล้วแสดงผลทันที)</span>
+                </form>
+
+                <div id="checkScanResult" class="hidden"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📦 รายการอุปกรณ์ที่กำลังถูกยืมอยู่</h2>
+                    <input type="text" id="filterBorrowedInput" class="form-control" style="max-width:280px;" placeholder="ค้นหา รหัสนักศึกษา / ชื่อ / อุปกรณ์...">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>รูปยืนยัน</th>
+                                <th>รหัสอุปกรณ์</th>
+                                <th>ชื่ออุปกรณ์</th>
+                                <th>รหัสนักศึกษา</th>
+                                <th>ชื่อ-สกุลผู้ยืม</th>
+                                <th>วัน-เวลายืม</th>
+                                <th>จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activeBorrowedBody">
+                            <tr><td colspan="7" style="text-align:center; color:var(--text-light);">กำลังโหลด...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Add & Manage Equipment -->
+        <section id="tabEquipment" class="tab-panel hidden">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title" id="equipFormTitle">➕ เพิ่มอุปกรณ์ใหม่</h2>
+                        <button type="button" id="btnCancelEdit" class="btn btn-outline btn-sm hidden">ยกเลิกแก้ไข</button>
+                    </div>
+
+                    <form id="equipmentForm">
+                        <input type="hidden" id="editOldCode" value="">
+
+                        <div class="form-group">
+                            <label class="form-label" for="equipCodeInput">
+                                รหัสอุปกรณ์ / ยิงบาร์โค้ด<span class="required-star">*</span>
+                            </label>
+                            <div class="input-row" style="flex-wrap:wrap;">
+                                <input
+                                    type="text"
+                                    id="equipCodeInput"
+                                    class="form-control mono"
+                                    placeholder="ยิงบาร์โค้ด หรือกรอกรหัสอุปกรณ์..."
+                                    autocomplete="off"
+                                    required
+                                >
+                                <button type="button" id="btnGenCode" class="btn btn-outline" title="สุ่มรหัสตัวเลขบาร์โค้ด">🎲 สุ่มรหัส</button>
+                            </div>
+                            <span class="form-hint">เมื่อยิงบาร์โค้ด ระบบจะแสดงตัวเลขรหัสและภาพบาร์โค้ดให้อัตโนมัติ</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">ตัวอย่างบาร์โค้ดและตัวเลขรหัส</label>
+                            <div id="addBarcodePreview" class="barcode-box">
+                                <div class="barcode-empty">กรอกหรือยิงบาร์โค้ดเพื่อดูตัวเลขรหัสและบาร์โค้ด</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="equipNameInput">
+                                ชื่ออุปกรณ์<span class="required-star">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="equipNameInput"
+                                class="form-control"
+                                placeholder="เช่น กล้อง DSLR Canon, ไมโครโฟนไร้สาย, สาย HDMI"
+                                autocomplete="off"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="equipNoteInput">หมายเหตุ / รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+                            <input
+                                type="text"
+                                id="equipNoteInput"
+                                class="form-control"
+                                placeholder="เช่น ห้องปฏิบัติการคอมพิวเตอร์ 1, พร้อมกระเป๋า"
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="equipImageInput">รูปภาพอุปกรณ์ (ไม่บังคับ)</label>
+                            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                                <div id="equipImagePreviewBox" style="width:84px; height:84px; border:1.5px dashed var(--border-strong); border-radius:10px; background:var(--surface-muted); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+                                    <span id="equipImageEmpty" style="font-size:0.78rem; color:var(--text-light); text-align:center; padding:4px;">ไม่มีรูป</span>
+                                    <img id="equipImagePreview" src="" alt="รูปอุปกรณ์" class="hidden" style="width:100%; height:100%; object-fit:cover;">
+                                </div>
+                                <div style="flex:1; min-width:180px;">
+                                    <input type="file" id="equipImageInput" accept="image/*" class="form-control" style="padding:8px 10px; font-size:0.88rem;">
+                                    <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
+                                        <button type="button" id="btnClearEquipImage" class="btn btn-outline btn-sm hidden">🗑️ ลบรูปภาพ</button>
+                                        <span class="form-hint" style="margin:0;">รองรับ JPG, PNG, WebP (แสดงให้นักศึกษาเห็นตอนเลือกยืม)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btnSaveEquipment" class="btn btn-primary btn-lg">💾 บันทึกอุปกรณ์</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">📋 รายการอุปกรณ์ทั้งหมด</h2>
+                        <input type="text" id="filterEquipInput" class="form-control" style="max-width:230px;" placeholder="ค้นหารหัสหรือชื่อ...">
+                    </div>
+                    <div class="table-wrap" style="max-height:540px; overflow-y:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>รูปภาพ</th>
+                                    <th>รหัส</th>
+                                    <th>ชื่ออุปกรณ์</th>
+                                    <th>สถานะ</th>
+                                    <th>จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="equipmentListBody">
+                                <tr><td colspan="5" style="text-align:center; color:var(--text-light);">ยังไม่มีอุปกรณ์</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Per-Equipment Usage History -->
+        <section id="tabHistory" class="tab-panel hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📜 ประวัติการใช้งานของแต่ละอุปกรณ์</h2>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">⬇️ สำรองข้อมูล (JSON)</button>
+                        <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                            ⬆️ นำเข้าข้อมูล
+                            <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="align-items:end; margin-bottom:16px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="historyEquipmentSelect">เลือกอุปกรณ์เพื่อดูประวัติการใช้งาน</label>
+                        <select id="historyEquipmentSelect" class="form-control">
+                            <option value="__ALL__">-- แสดงประวัติทั้งหมดทุกอุปกรณ์ --</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="historySearchInput">ค้นหาในประวัติ (รหัสนักศึกษา / ชื่อ / รหัสอุปกรณ์)</label>
+                        <input type="text" id="historySearchInput" class="form-control" placeholder="พิมพ์คำค้นหา...">
+                    </div>
+                </div>
+
+                <div id="historyEquipmentSummary" class="alert alert-info hidden"></div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>ภาพยืนยัน</th>
+                                <th>อุปกรณ์</th>
+                                <th>รหัสนักศึกษา</th>
+                                <th>ชื่อ-สกุล</th>
+                                <th>วัน-เวลายืม</th>
+                                <th>วัน-เวลาคืน</th>
+                                <th>ระยะเวลา</th>
+                                <th>สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr><td colspan="9" style="text-align:center; color:var(--text-light);">ยังไม่มีประวัติการใช้งาน</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer-status no-print" id="adminFooterStatus">ระบบแอดมิน • สาขาคอมพิวเตอร์ศึกษา</div>
+    </main>
+
+    <!-- Print Barcode Label Modal -->
+    <div id="printBarcodeModal" class="modal-backdrop">
+        <div class="modal" style="max-width:440px;">
+            <div class="modal-header no-print">
+                <h3 style="margin:0;">🏷️ บาร์โค้ดอุปกรณ์</h3>
+                <button type="button" class="modal-close" id="btnClosePrint">&times;</button>
+            </div>
+            <div id="printLabelArea" style="text-align:center; padding:18px; border:1px dashed var(--border-strong); border-radius:12px; background:#fff;">
+                <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;">สาขาคอมพิวเตอร์ศึกษา</div>
+                <div id="printEqName" style="font-weight:700; font-size:1.1rem; margin-bottom:10px;"></div>
+                <div id="printBarcodeSvg"></div>
+            </div>
+            <div class="no-print" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" id="btnDoPrint" class="btn btn-primary">🖨️ พิมพ์สติกเกอร์บาร์โค้ด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photo Zoom Lightbox -->
+    <div id="photoModal" class="modal-backdrop">
+        <div class="modal" style="max-width:540px; text-align:center;">
+            <div class="modal-header">
+                <h3 style="margin:0;" id="photoModalTitle">ภาพถ่ายหน้าตรงยืนยันการยืม</h3>
+                <button type="button" class="modal-close" id="btnClosePhotoModal">&times;</button>
+            </div>
+            <img id="photoModalImg" src="" alt="ภาพยืนยันตัวตน" style="max-width:100%; max-height:65vh; border-radius:12px;">
+            <p id="photoModalCaption" style="margin:10px 0 0; color:var(--text-muted); font-size:0.9rem;"></p>
+        </div>
+    </div>
+
+    <script src="js/supabase-config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/barcode.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

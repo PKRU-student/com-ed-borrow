@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบยืมอุปกรณ์ สาขาคอมพิวเตอร์ศึกษา — สำหรับนักศึกษา</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="topbar no-print">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-icon">💻</div>
+                <div>
+                    <h1 class="brand-title">ระบบยืมอุปกรณ์ สาขาคอมพิวเตอร์ศึกษา</h1>
+                    <p class="brand-subtitle">หน้าสำหรับนักศึกษา — ยืมอุปกรณ์และยืนยันตัวตนด้วยภาพหน้าตรง</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container container-narrow">
+        <div id="modeBanner" class="alert alert-info hidden"></div>
+        <div id="alertBox" class="alert hidden"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📋 แบบฟอร์มยืมอุปกรณ์</h2>
+                <button type="button" id="btnRefreshEquipment" class="btn btn-outline btn-sm">🔄 อัปเดตรายการอุปกรณ์</button>
+            </div>
+
+            <form id="borrowForm" novalidate>
+                <div class="grid-2">
+                    <div>
+                        <div class="form-group">
+                            <label class="form-label" for="studentId">
+                                รหัสนักศึกษา<span class="required-star">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="studentId"
+                                name="studentId"
+                                class="form-control mono"
+                                autocomplete="off"
+                                inputmode="numeric"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="studentName">
+                                ชื่อ-สกุล<span class="required-star">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="studentName"
+                                name="studentName"
+                                class="form-control"
+                                autocomplete="off"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="equipmentSelect">
+                                อุปกรณ์ที่ยืม<span class="required-star">*</span>
+                            </label>
+                            <select id="equipmentSelect" name="equipmentCode" class="form-control" required>
+                                <option value="">-- กำลังโหลดรายการอุปกรณ์ --</option>
+                            </select>
+                            <span id="equipmentCountHint" class="form-hint"></span>
+                        </div>
+
+                        <div id="selectedEquipmentBox" class="alert alert-info hidden" style="margin-top: 12px; padding: 14px;">
+                            <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+                                <img id="selectedEqImage" src="" alt="รูปอุปกรณ์ที่เลือก" class="hidden" style="width:140px; height:140px; object-fit:cover; border-radius:12px; border:2px solid var(--border-strong); background:#fff; flex-shrink:0; cursor:pointer;" title="คลิกเพื่อดูรูปขนาดใหญ่">
+                                <div id="selectedEqNoImage" class="hidden" style="width:140px; height:140px; border-radius:12px; border:1.5px dashed var(--border-strong); background:rgba(255,255,255,0.75); display:flex; align-items:center; justify-content:center; font-size:0.82rem; color:var(--text-light); text-align:center; padding:8px; flex-shrink:0;">
+                                    ยังไม่มีรูปอุปกรณ์<br>(เพิ่มรูปได้ที่ระบบจัดการ)
+                                </div>
+                                <div style="flex:1; min-width:160px;">
+                                    <div style="font-weight:700; font-size:1.02rem;" id="selectedEqTitle"></div>
+                                    <div style="font-size:0.88rem; margin-top:6px;" id="selectedEqMeta"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label">
+                                ถ่ายภาพหน้าตรงเพื่อยืนยันการยืม (บังคับ)<span class="required-star">*</span>
+                            </label>
+                            <div class="camera-panel">
+                                <div class="camera-stage" id="cameraStage">
+                                    <div id="cameraPlaceholder" class="camera-placeholder">
+                                        กำลังเตรียมเปิดกล้อง...<br>
+                                        <small>กรุณาอนุญาตการเข้าถึงกล้องของเบราว์เซอร์</small>
+                                    </div>
+                                    <video id="cameraVideo" class="mirror hidden" autoplay playsinline muted></video>
+                                    <img id="photoPreview" class="hidden" alt="ภาพถ่ายหน้าตรงยืนยันการยืม">
+                                    <div id="faceGuide" class="face-guide hidden">
+                                        <div class="face-oval"></div>
+                                        <div class="face-guide-text">มองตรงเข้ากล้อง ให้ใบหน้าอยู่ในกรอบ</div>
+                                    </div>
+                                </div>
+
+                                <div class="camera-controls">
+                                    <button type="button" id="btnStartCamera" class="btn btn-outline">📷 เปิดกล้อง</button>
+                                    <button type="button" id="btnCapturePhoto" class="btn btn-primary" disabled>📸 ถ่ายภาพหน้าตรง</button>
+                                    <button type="button" id="btnRetakePhoto" class="btn btn-outline hidden">🔄 ถ่ายใหม่</button>
+                                </div>
+
+                                <div id="photoStatus" class="form-hint" style="margin-top:8px; text-align:center;">
+                                    ⚠️ ต้องถ่ายภาพหน้าตรงจากกล้องสดจึงจะสามารถยืนยันการยืมได้
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border);">
+                    <button type="submit" id="btnSubmitBorrow" class="btn btn-success btn-lg" disabled>
+                        ✅ ยืนยันการยืมอุปกรณ์
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="footer-status" id="footerStatus">สาขาคอมพิวเตอร์ศึกษา • กำลังตรวจสอบการเชื่อมต่อ...</div>
+    </main>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 style="margin:0; color:var(--success);">✅ บันทึกการยืมอุปกรณ์เรียบร้อย</h3>
+                <button type="button" class="modal-close" id="btnCloseReceipt">&times;</button>
+            </div>
+            <div id="receiptContent"></div>
+            <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-primary" id="btnReceiptDone">ตกลง / ยืมรายการถัดไป</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="eqPhotoZoomModal" class="modal-backdrop">
+        <div class="modal" style="max-width:520px; text-align:center;">
+            <div class="modal-header">
+                <h3 style="margin:0;" id="eqZoomTitle">รูปภาพอุปกรณ์</h3>
+                <button type="button" class="modal-close" id="btnCloseEqZoom">&times;</button>
+            </div>
+            <img id="eqZoomImg" src="" alt="รูปภาพอุปกรณ์" style="max-width:100%; max-height:65vh; border-radius:12px;">
+        </div>
+    </div>
+
+    <canvas id="captureCanvas" class="hidden"></canvas>
+
+    <script src="js/supabase-config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/student.js"></script>
+</body>
+</html>
