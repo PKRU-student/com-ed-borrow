@@ -13,13 +13,19 @@
             <div class="brand">
                 <div class="brand-icon"><img src="assets/comed-logo.jpg" alt="โลโก้สาขาคอมพิวเตอร์ศึกษา"></div>
                 <div>
-                    <h1 class="brand-title">ระบบแอดมิน — สาขาคอมพิวเตอร์ศึกษา</h1>
-                    <p class="brand-subtitle">จัดการอุปกรณ์ ยิงบาร์โค้ดเช็คสถานะ รับคืน และตรวจสอบประวัติการใช้งาน</p>
+                    <h1 class="brand-title">ระบบจัดการอุปกรณ์ — สาขาคอมพิวเตอร์ศึกษา</h1>
+                    <p class="brand-subtitle">จัดการคลังอุปกรณ์ สแกนบาร์โค้ดตรวจสอบสถานะ รับคืน และดูประวัติการใช้งาน</p>
                 </div>
             </div>
             <div class="topbar-actions">
-                <a href="index.html" class="nav-pill">🎓 ไปหน้านักศึกษา</a>
-                <button type="button" id="btnLogout" class="nav-pill danger hidden">🚪 ออกจากระบบ</button>
+                <a href="index.html" class="nav-pill">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+                    หน้านักศึกษา
+                </a>
+                <button type="button" id="btnLogout" class="nav-pill danger hidden">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    ออกจากระบบ
+                </button>
             </div>
         </div>
     </header>
@@ -27,10 +33,10 @@
     <!-- Admin Login Gate -->
     <section id="loginSection" class="login-shell">
         <div class="login-card">
-            <div style="text-align:center; margin-bottom:20px;">
-                <div style="font-size:2.4rem; margin-bottom:6px;">🔐</div>
-                <h2 style="margin:0 0 6px;">เข้าสู่ระบบแอดมิน</h2>
-                <p style="margin:0; font-size:0.9rem; color:var(--text-muted);">ระบบยืมอุปกรณ์ สาขาคอมพิวเตอร์ศึกษา</p>
+            <div style="text-align:center; margin-bottom:22px;">
+                <div class="login-logo-box"><img src="assets/comed-logo.jpg" alt="Com.Ed PKRU"></div>
+                <h2 style="margin:0 0 6px; font-size:1.25rem;">เข้าสู่ระบบแอดมิน</h2>
+                <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">ระบบยืม-คืนอุปกรณ์ สาขาคอมพิวเตอร์ศึกษา</p>
             </div>
 
             <div id="loginError" class="alert alert-danger hidden"></div>
@@ -40,14 +46,16 @@
                     <label class="form-label" for="adminPassword">รหัสผ่านแอดมิน</label>
                     <div class="input-row">
                         <input type="password" id="adminPassword" class="form-control mono" autocomplete="current-password" required autofocus>
-                        <button type="button" id="btnTogglePwd" class="btn btn-outline" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+                        <button type="button" id="btnTogglePwd" class="btn btn-outline" title="แสดง/ซ่อนรหัสผ่าน">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
                     </div>
                 </div>
                 <button type="submit" class="btn btn-primary btn-lg">เข้าสู่ระบบแอดมิน</button>
             </form>
 
             <div style="text-align:center; margin-top:16px;">
-                <a href="index.html" style="font-size:0.88rem; color:var(--text-muted);">← กลับไปยังหน้านักศึกษา</a>
+                <a href="index.html" style="font-size:0.86rem; color:var(--text-muted);">← กลับไปยังหน้านักศึกษา</a>
             </div>
         </div>
     </section>
@@ -78,17 +86,32 @@
 
         <!-- Navigation Tabs -->
         <div class="tabs no-print">
-            <button type="button" class="tab-btn active" data-tab="tabCheck">🔍 เช็คอุปกรณ์ / ยิงบาร์โค้ด</button>
-            <button type="button" class="tab-btn" data-tab="tabEquipment">➕ เพิ่ม &amp; จัดการอุปกรณ์</button>
-            <button type="button" class="tab-btn" data-tab="tabHistory">📜 ประวัติการใช้งานแต่ละอุปกรณ์</button>
+            <button type="button" class="tab-btn active" data-tab="tabCheck">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+                เช็คอุปกรณ์ / ยิงบาร์โค้ด
+            </button>
+            <button type="button" class="tab-btn" data-tab="tabEquipment">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                เพิ่ม &amp; จัดการอุปกรณ์
+            </button>
+            <button type="button" class="tab-btn" data-tab="tabHistory">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                ประวัติการใช้งานแต่ละอุปกรณ์
+            </button>
         </div>
 
         <!-- TAB 1: Barcode Check & Active Borrowed List -->
         <section id="tabCheck" class="tab-panel">
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">🔍 ยิงบาร์โค้ดเพื่อเช็คสถานะและผู้ยืม</h2>
-                    <button type="button" id="btnRefreshAll" class="btn btn-outline btn-sm">🔄 รีเฟรชข้อมูล</button>
+                    <h2 class="card-title">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        ยิงบาร์โค้ดเพื่อเช็คสถานะและผู้ยืม
+                    </h2>
+                    <button type="button" id="btnRefreshAll" class="btn btn-outline btn-sm">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                        รีเฟรชข้อมูล
+                    </button>
                 </div>
 
                 <form id="checkBarcodeForm" class="form-group" style="margin-bottom:0;">
@@ -101,7 +124,10 @@
                             placeholder="คลิกช่องนี้แล้วยิงบาร์โค้ดจากเครื่องสแกน หรือพิมพ์รหัสอุปกรณ์..."
                             autocomplete="off"
                         >
-                        <button type="submit" class="btn btn-primary">🔎 ตรวจสอบ</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            ตรวจสอบ
+                        </button>
                     </div>
                     <span class="form-hint">รองรับเครื่องยิงบาร์โค้ด USB (ยิงแล้วแสดงผลทันที)</span>
                 </form>
@@ -111,7 +137,10 @@
 
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">📦 รายการอุปกรณ์ที่กำลังถูกยืมอยู่</h2>
+                    <h2 class="card-title">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        รายการอุปกรณ์ที่กำลังถูกยืมอยู่
+                    </h2>
                     <input type="text" id="filterBorrowedInput" class="form-control" style="max-width:280px;" placeholder="ค้นหา รหัสนักศึกษา / ชื่อ / อุปกรณ์...">
                 </div>
                 <div class="table-wrap">
@@ -140,7 +169,7 @@
             <div class="grid-2">
                 <div class="card">
                     <div class="card-header">
-                        <h2 class="card-title" id="equipFormTitle">➕ เพิ่มอุปกรณ์ใหม่</h2>
+                        <h2 class="card-title" id="equipFormTitle">เพิ่มอุปกรณ์ใหม่</h2>
                         <button type="button" id="btnCancelEdit" class="btn btn-outline btn-sm hidden">ยกเลิกแก้ไข</button>
                     </div>
 
@@ -160,7 +189,7 @@
                                     autocomplete="off"
                                     required
                                 >
-                                <button type="button" id="btnGenCode" class="btn btn-outline" title="สุ่มรหัสตัวเลขบาร์โค้ด">🎲 สุ่มรหัส</button>
+                                <button type="button" id="btnGenCode" class="btn btn-outline" title="สุ่มรหัสตัวเลขบาร์โค้ด">สุ่มรหัส</button>
                             </div>
                             <span class="form-hint">เมื่อยิงบาร์โค้ด ระบบจะแสดงตัวเลขรหัสและภาพบาร์โค้ดให้อัตโนมัติ</span>
                         </div>
@@ -200,27 +229,27 @@
                         <div class="form-group">
                             <label class="form-label" for="equipImageInput">รูปภาพอุปกรณ์ (ไม่บังคับ)</label>
                             <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-                                <div id="equipImagePreviewBox" style="width:84px; height:84px; border:1.5px dashed var(--border-strong); border-radius:10px; background:var(--surface-muted); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+                                <div id="equipImagePreviewBox" style="width:84px; height:84px; border:1px dashed var(--border-strong); border-radius:8px; background:var(--surface-muted); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
                                     <span id="equipImageEmpty" style="font-size:0.78rem; color:var(--text-light); text-align:center; padding:4px;">ไม่มีรูป</span>
                                     <img id="equipImagePreview" src="" alt="รูปอุปกรณ์" class="hidden" style="width:100%; height:100%; object-fit:cover;">
                                 </div>
                                 <div style="flex:1; min-width:180px;">
-                                    <input type="file" id="equipImageInput" accept="image/*" class="form-control" style="padding:8px 10px; font-size:0.88rem;">
+                                    <input type="file" id="equipImageInput" accept="image/*" class="form-control" style="padding:8px 10px; font-size:0.86rem;">
                                     <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
-                                        <button type="button" id="btnClearEquipImage" class="btn btn-outline btn-sm hidden">🗑️ ลบรูปภาพ</button>
+                                        <button type="button" id="btnClearEquipImage" class="btn btn-outline btn-sm hidden">ลบรูปภาพ</button>
                                         <span class="form-hint" style="margin:0;">รองรับ JPG, PNG, WebP (แสดงให้นักศึกษาเห็นตอนเลือกยืม)</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <button type="submit" id="btnSaveEquipment" class="btn btn-primary btn-lg">💾 บันทึกอุปกรณ์</button>
+                        <button type="submit" id="btnSaveEquipment" class="btn btn-primary btn-lg">บันทึกอุปกรณ์</button>
                     </form>
                 </div>
 
                 <div class="card">
                     <div class="card-header">
-                        <h2 class="card-title">📋 รายการอุปกรณ์ทั้งหมด</h2>
+                        <h2 class="card-title">รายการอุปกรณ์ทั้งหมด</h2>
                         <input type="text" id="filterEquipInput" class="form-control" style="max-width:230px;" placeholder="ค้นหารหัสหรือชื่อ...">
                     </div>
                     <div class="table-wrap" style="max-height:540px; overflow-y:auto;">
@@ -247,11 +276,14 @@
         <section id="tabHistory" class="tab-panel hidden">
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">📜 ประวัติการใช้งานของแต่ละอุปกรณ์</h2>
+                    <h2 class="card-title">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        ประวัติการใช้งานของแต่ละอุปกรณ์
+                    </h2>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">⬇️ สำรองข้อมูล (JSON)</button>
+                        <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">สำรองข้อมูล (JSON)</button>
                         <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
-                            ⬆️ นำเข้าข้อมูล
+                            นำเข้าข้อมูล
                             <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden">
                         </label>
                     </div>
@@ -304,16 +336,16 @@
     <div id="printBarcodeModal" class="modal-backdrop">
         <div class="modal" style="max-width:440px;">
             <div class="modal-header no-print">
-                <h3 style="margin:0;">🏷️ บาร์โค้ดอุปกรณ์</h3>
+                <h3 style="margin:0;">บาร์โค้ดอุปกรณ์</h3>
                 <button type="button" class="modal-close" id="btnClosePrint">&times;</button>
             </div>
-            <div id="printLabelArea" style="text-align:center; padding:18px; border:1px dashed var(--border-strong); border-radius:12px; background:#fff;">
+            <div id="printLabelArea" style="text-align:center; padding:18px; border:1px dashed var(--border-strong); border-radius:10px; background:#fff;">
                 <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;">สาขาคอมพิวเตอร์ศึกษา</div>
                 <div id="printEqName" style="font-weight:700; font-size:1.1rem; margin-bottom:10px;"></div>
                 <div id="printBarcodeSvg"></div>
             </div>
             <div class="no-print" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
-                <button type="button" id="btnDoPrint" class="btn btn-primary">🖨️ พิมพ์สติกเกอร์บาร์โค้ด</button>
+                <button type="button" id="btnDoPrint" class="btn btn-primary">พิมพ์สติกเกอร์บาร์โค้ด</button>
             </div>
         </div>
     </div>
@@ -322,7 +354,7 @@
     <div id="returnModal" class="modal-backdrop">
         <div class="modal">
             <div class="modal-header">
-                <h3 style="margin:0;">📥 บันทึกการคืนอุปกรณ์ (บังคับถ่ายภาพตอนคืน)</h3>
+                <h3 style="margin:0;">บันทึกการคืนอุปกรณ์ (บังคับถ่ายภาพตอนคืน)</h3>
                 <button type="button" class="modal-close" id="btnCloseReturnModal">&times;</button>
             </div>
             <div id="returnModalAlert" class="alert alert-danger hidden"></div>
@@ -335,17 +367,18 @@
                     <label class="form-label">ถ่ายภาพยืนยันการคืนอุปกรณ์ (บังคับ)<span class="required-star">*</span></label>
                     <div class="camera-panel">
                         <div class="camera-stage" style="aspect-ratio:4/3;">
+                            <div class="viewfinder-corners"></div>
                             <div id="adminRetCamPlaceholder" class="camera-placeholder">กำลังเตรียมเปิดกล้อง...</div>
                             <video id="adminRetCamVideo" class="mirror hidden" autoplay playsinline muted></video>
                             <img id="adminRetPhotoPreview" class="hidden" alt="ภาพยืนยันการคืน">
                         </div>
                         <div class="camera-controls">
-                            <button type="button" id="btnAdminRetStartCam" class="btn btn-outline">📷 เปิดกล้อง</button>
-                            <button type="button" id="btnAdminRetCapture" class="btn btn-primary" disabled>📸 ถ่ายภาพตอนคืน</button>
-                            <button type="button" id="btnAdminRetRetake" class="btn btn-outline hidden">🔄 ถ่ายใหม่</button>
+                            <button type="button" id="btnAdminRetStartCam" class="btn btn-outline">เปิดกล้อง</button>
+                            <button type="button" id="btnAdminRetCapture" class="btn btn-primary" disabled>ถ่ายภาพตอนคืน</button>
+                            <button type="button" id="btnAdminRetRetake" class="btn btn-outline hidden">ถ่ายใหม่</button>
                         </div>
                         <div id="adminRetPhotoStatus" class="form-hint" style="margin-top:8px; text-align:center;">
-                            ⚠️ ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้
+                            ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้
                         </div>
                     </div>
                 </div>
@@ -357,7 +390,7 @@
 
                 <div style="display:flex; justify-content:flex-end; gap:10px;">
                     <button type="button" id="btnCancelReturnModal" class="btn btn-outline">ยกเลิก</button>
-                    <button type="submit" id="btnConfirmAdminReturn" class="btn btn-success" disabled>✅ ยืนยันรับคืนอุปกรณ์</button>
+                    <button type="submit" id="btnConfirmAdminReturn" class="btn btn-success" disabled>ยืนยันรับคืนอุปกรณ์</button>
                 </div>
             </form>
         </div>
@@ -370,11 +403,12 @@
                 <h3 style="margin:0;" id="photoModalTitle">ภาพถ่ายหน้าตรงยืนยันการยืม</h3>
                 <button type="button" class="modal-close" id="btnClosePhotoModal">&times;</button>
             </div>
-            <img id="photoModalImg" src="" alt="ภาพยืนยันตัวตน" style="max-width:100%; max-height:65vh; border-radius:12px;">
+            <img id="photoModalImg" src="" alt="ภาพยืนยันตัวตน" style="max-width:100%; max-height:65vh; border-radius:10px;">
             <p id="photoModalCaption" style="margin:10px 0 0; color:var(--text-muted); font-size:0.9rem;"></p>
         </div>
     </div>
 
+    <script src="js/tech-bg.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/barcode.js"></script>
