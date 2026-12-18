@@ -61,6 +61,7 @@
     function initNetworkCanvas(layer) {
         const canvas = document.createElement('canvas');
         canvas.className = 'tech-network-canvas';
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
         layer.appendChild(canvas);
 
         const ctx = canvas.getContext('2d');
@@ -181,11 +182,13 @@
 
         const layer = document.createElement('div');
         layer.className = 'tech-backdrop no-print';
+        layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;';
         layer.setAttribute('aria-hidden', 'true');
 
         // 1. Cyber perspective grid
         const gridEl = document.createElement('div');
         gridEl.className = 'tech-grid-layer';
+        gridEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
         layer.appendChild(gridEl);
 
         // 2. Interactive animated network mesh canvas
@@ -194,6 +197,7 @@
         // 3. Brighter PCB circuit trace lines + HUD rings + fast glowing data pulses
         const circuitSvg = document.createElement('div');
         circuitSvg.className = 'tech-circuit-layer';
+        circuitSvg.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
         circuitSvg.innerHTML =
             '<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">' +
                 '<g class="circuit-static">' +
@@ -228,6 +232,8 @@
         FLOATERS.forEach(item => {
             const el = document.createElement('div');
             el.className = 'tech-floater drift-' + item.dir;
+            el.style.position = 'absolute';
+            el.style.pointerEvents = 'none';
             el.style.top = item.top;
             el.style.width = item.size + 'px';
             el.style.height = item.size + 'px';
