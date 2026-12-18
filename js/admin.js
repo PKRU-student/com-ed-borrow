@@ -235,14 +235,32 @@
         }
     }
 
+    function animateCounter(el, target) {
+        const end = Number(target) || 0;
+        const start = parseInt(el.textContent, 10) || 0;
+        if (start === end || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+            el.textContent = end;
+            return;
+        }
+        const duration = 380;
+        const t0 = performance.now();
+        function step(now) {
+            const p = Math.min(1, (now - t0) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(start + (end - start) * eased);
+            if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
     function renderStats() {
         const eqs = appState.equipment || [];
         const logs = appState.logs || [];
         const borrowedCount = eqs.filter(e => e.status === 'borrowed').length;
-        statTotal.textContent = eqs.length;
-        statAvailable.textContent = eqs.length - borrowedCount;
-        statBorrowed.textContent = borrowedCount;
-        statTotalLogs.textContent = logs.length;
+        animateCounter(statTotal, eqs.length);
+        animateCounter(statAvailable, eqs.length - borrowedCount);
+        animateCounter(statBorrowed, borrowedCount);
+        animateCounter(statTotalLogs, logs.length);
     }
 
     function renderCheckResult(code, announceMissing) {
@@ -266,10 +284,10 @@
             checkScanResult.innerHTML =
                 '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">' +
                     '<div>' +
-                        '<h3 style="margin:0 0 4px; color:var(--danger);">❌ ไม่พบรหัสอุปกรณ์: <span class="mono">' + escapeHtml(clean) + '</span></h3>' +
+                        '<h3 style="margin:0 0 4px; color:var(--danger);">ไม่พบรหัสอุปกรณ์: <span class="mono">' + escapeHtml(clean) + '</span></h3>' +
                         '<p style="margin:0; color:var(--text-muted); font-size:0.9rem;">ยังไม่มีอุปกรณ์รหัสนี้ในระบบ</p>' +
                     '</div>' +
-                    '<button type="button" class="btn btn-primary" id="btnQuickAddFromScan">➕ เพิ่มอุปกรณ์รหัสนี้</button>' +
+                    '<button type="button" class="btn btn-primary" id="btnQuickAddFromScan">+ เพิ่มอุปกรณ์รหัสนี้</button>' +
                 '</div>';
             checkScanResult.classList.remove('hidden');
 
@@ -300,14 +318,14 @@
                     '<div style="display:flex; gap:12px; align-items:center;">' +
                         eqThumbHtml +
                         '<div>' +
-                            '<span class="badge badge-borrowed">⏳ กำลังถูกยืมอยู่</span>' +
+                            '<span class="badge badge-borrowed">กำลังถูกยืมอยู่</span>' +
                             '<h3 style="margin:8px 0 4px;">' + escapeHtml(eq.name) + '</h3>' +
                             '<div style="font-size:0.9rem; color:var(--text-muted);">รหัสอุปกรณ์: <span class="badge badge-code">' + escapeHtml(eq.code) + '</span></div>' +
                         '</div>' +
                     '</div>' +
                     '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-                        '<button type="button" class="btn btn-outline btn-sm" id="btnViewCheckedHistory">📜 ดูประวัติอุปกรณ์นี้ (' + found.history.length + ')</button>' +
-                        '<button type="button" class="btn btn-success" id="btnReturnScanned">✅ บันทึกการคืนอุปกรณ์</button>' +
+                        '<button type="button" class="btn btn-outline btn-sm" id="btnViewCheckedHistory">ดูประวัติอุปกรณ์นี้ (' + found.history.length + ')</button>' +
+                        '<button type="button" class="btn btn-success" id="btnReturnScanned">บันทึกการคืนอุปกรณ์</button>' +
                     '</div>' +
                 '</div>' +
                 '<div class="borrower-detail">' +
@@ -334,14 +352,14 @@
                     '<div style="display:flex; gap:14px; align-items:center;">' +
                         eqThumbHtml +
                         '<div>' +
-                            '<span class="badge badge-available">✅ พร้อมให้ยืม (ว่าง)</span>' +
+                            '<span class="badge badge-available">พร้อมให้ยืม (ว่าง)</span>' +
                             '<h3 style="margin:8px 0 4px;">' + escapeHtml(eq.name) + '</h3>' +
                             '<div style="font-size:0.9rem; color:var(--text-muted);">รหัสอุปกรณ์: <span class="badge badge-code">' + escapeHtml(eq.code) + '</span>' +
                             (eq.note ? ' • ' + escapeHtml(eq.note) : '') + '</div>' +
                             '<p style="margin:8px 0 0; font-size:0.88rem; color:var(--success);">ไม่มีผู้ยืมอุปกรณ์นี้ในขณะนี้ (เคยถูกยืมทั้งหมด ' + found.history.length + ' ครั้ง)</p>' +
                         '</div>' +
                     '</div>' +
-                    '<button type="button" class="btn btn-outline btn-sm" id="btnViewCheckedHistory">📜 ดูประวัติอุปกรณ์นี้</button>' +
+                    '<button type="button" class="btn btn-outline btn-sm" id="btnViewCheckedHistory">ดูประวัติอุปกรณ์นี้</button>' +
                 '</div>';
         }
 
@@ -394,7 +412,7 @@
             btnAdminRetStartCam.classList.add('hidden');
 
             if (!adminReturnPhotoDataUrl) {
-                adminRetPhotoStatus.innerHTML = '📷 กล้องพร้อมแล้ว กดปุ่ม <strong>ถ่ายภาพตอนคืน</strong>';
+                adminRetPhotoStatus.innerHTML = 'กล้องพร้อมแล้ว กดปุ่ม <strong>ถ่ายภาพตอนคืน</strong>';
                 adminRetPhotoStatus.style.color = 'var(--primary)';
             }
         } catch (err) {
@@ -422,13 +440,21 @@
         ctx.drawImage(adminRetCamVideo, 0, 0, canvas.width, canvas.height);
         ctx.restore();
 
+        const stage = adminRetCamVideo && adminRetCamVideo.parentElement;
+        if (stage) {
+            stage.classList.remove('shutter-flash');
+            void stage.offsetWidth;
+            stage.classList.add('shutter-flash');
+            setTimeout(() => stage.classList.remove('shutter-flash'), 420);
+        }
+
         adminReturnPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
         adminRetPhotoPreview.src = adminReturnPhotoDataUrl;
         adminRetPhotoPreview.classList.remove('hidden');
         adminRetCamVideo.classList.add('hidden');
         btnAdminRetCapture.classList.add('hidden');
         btnAdminRetRetake.classList.remove('hidden');
-        adminRetPhotoStatus.innerHTML = '✅ <strong>ถ่ายภาพยืนยันการคืนเรียบร้อยแล้ว</strong>';
+        adminRetPhotoStatus.innerHTML = '<strong>บันทึกภาพยืนยันการคืนเรียบร้อยแล้ว</strong>';
         adminRetPhotoStatus.style.color = 'var(--success)';
         btnConfirmAdminReturn.disabled = false;
         stopAdminReturnCamera();
@@ -448,8 +474,8 @@
         adminRetPhotoPreview.classList.add('hidden');
         returnModalAlert.classList.add('hidden');
         btnConfirmAdminReturn.disabled = true;
-        btnConfirmAdminReturn.textContent = '✅ ยืนยันรับคืนอุปกรณ์';
-        adminRetPhotoStatus.innerHTML = '⚠️ ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้';
+        btnConfirmAdminReturn.textContent = 'ยืนยันรับคืนอุปกรณ์';
+        adminRetPhotoStatus.innerHTML = 'ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้';
         adminRetPhotoStatus.style.color = 'var(--text-light)';
         returnModalInfo.innerHTML = '<strong>อุปกรณ์:</strong> ' + escapeHtml(name) + ' (<span class="mono">' + escapeHtml(code) + '</span>)<br><strong>ผู้ยืม:</strong> ' + escapeHtml(studentName);
         returnModal.classList.add('open');
@@ -540,10 +566,18 @@
                 '<td><strong>' + escapeHtml(eq.name) + '</strong>' + (eq.note ? '<div style="font-size:0.8rem; color:var(--text-light);">' + escapeHtml(eq.note) + '</div>' : '') + '</td>' +
                 '<td>' + badgeHtml + '</td>' +
                 '<td style="white-space:nowrap;">' +
-                    '<button type="button" class="btn btn-outline btn-sm btn-barcode-row" title="ดู/พิมพ์บาร์โค้ด">🏷️</button> ' +
-                    '<button type="button" class="btn btn-outline btn-sm btn-history-row" title="ดูประวัติการใช้งาน">📜</button> ' +
-                    '<button type="button" class="btn btn-outline btn-sm btn-edit-row" title="แก้ไข">✏️</button> ' +
-                    '<button type="button" class="btn btn-outline btn-sm btn-del-row" title="ลบ" ' + (eq.status === 'borrowed' ? 'disabled' : '') + '>🗑️</button>' +
+                    '<button type="button" class="btn btn-outline btn-sm btn-barcode-row" title="ดู/พิมพ์บาร์โค้ด">' +
+                        '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></svg>' +
+                    '</button> ' +
+                    '<button type="button" class="btn btn-outline btn-sm btn-history-row" title="ดูประวัติการใช้งาน">' +
+                        '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' +
+                    '</button> ' +
+                    '<button type="button" class="btn btn-outline btn-sm btn-edit-row" title="แก้ไข">' +
+                        '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+                    '</button> ' +
+                    '<button type="button" class="btn btn-outline btn-sm btn-del-row" title="ลบ" ' + (eq.status === 'borrowed' ? 'disabled' : '') + '>' +
+                        '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+                    '</button>' +
                 '</td>';
 
             const eqImg = tr.querySelector('.eq-thumb');
@@ -567,8 +601,8 @@
         pendingEquipImageDataUrl = '';
         removeEquipImageFlag = false;
         setEquipImagePreview(eq.imageUrl || '');
-        equipFormTitle.textContent = '✏️ แก้ไขข้อมูลอุปกรณ์';
-        btnSaveEquipment.textContent = '💾 บันทึกการแก้ไข';
+        equipFormTitle.textContent = 'แก้ไขข้อมูลอุปกรณ์';
+        btnSaveEquipment.textContent = 'บันทึกการแก้ไข';
         btnCancelEdit.classList.remove('hidden');
         updateAddBarcodePreview();
         switchTab('tabEquipment');
@@ -581,8 +615,8 @@
         pendingEquipImageDataUrl = '';
         removeEquipImageFlag = false;
         setEquipImagePreview('');
-        equipFormTitle.textContent = '➕ เพิ่มอุปกรณ์ใหม่';
-        btnSaveEquipment.textContent = '💾 บันทึกอุปกรณ์';
+        equipFormTitle.textContent = 'เพิ่มอุปกรณ์ใหม่';
+        btnSaveEquipment.textContent = 'บันทึกอุปกรณ์';
         btnCancelEdit.classList.add('hidden');
         updateAddBarcodePreview();
     }
@@ -714,6 +748,12 @@
         } else {
             loginError.textContent = 'รหัสผ่านแอดมินไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
             loginError.classList.remove('hidden');
+            const loginCard = loginSection.querySelector('.login-card');
+            if (loginCard) {
+                loginCard.classList.remove('shake-error');
+                void loginCard.offsetWidth;
+                loginCard.classList.add('shake-error');
+            }
             adminPasswordInput.select();
         }
     });
@@ -877,7 +917,7 @@
         adminRetPhotoPreview.src = '';
         adminRetPhotoPreview.classList.add('hidden');
         btnConfirmAdminReturn.disabled = true;
-        adminRetPhotoStatus.innerHTML = '⚠️ ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้';
+        adminRetPhotoStatus.innerHTML = 'ต้องถ่ายภาพตอนคืนก่อนจึงจะยืนยันการรับคืนได้';
         adminRetPhotoStatus.style.color = 'var(--text-light)';
         startAdminReturnCamera();
     });
@@ -898,7 +938,7 @@
             return;
         }
         btnConfirmAdminReturn.disabled = true;
-        btnConfirmAdminReturn.textContent = '⏳ กำลังบันทึกการคืน...';
+        btnConfirmAdminReturn.textContent = 'กำลังบันทึกการคืน...';
         try {
             await window.AppStorage.returnEquipment({
                 equipmentCode: code,
@@ -912,7 +952,7 @@
             returnModalAlert.textContent = err.message;
             returnModalAlert.classList.remove('hidden');
             btnConfirmAdminReturn.disabled = false;
-            btnConfirmAdminReturn.textContent = '✅ ยืนยันรับคืนอุปกรณ์';
+            btnConfirmAdminReturn.textContent = 'ยืนยันรับคืนอุปกรณ์';
         }
     });
 

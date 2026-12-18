@@ -105,7 +105,6 @@
         }
     }
 
-    // Reusable camera controller so Borrow and Return share identical safe camera logic
     function createCameraController(cfg) {
         let stream = null;
         let photoDataUrl = '';
@@ -164,6 +163,15 @@
             }
         }
 
+        function triggerShutterFlash() {
+            const stage = cfg.videoEl && cfg.videoEl.parentElement;
+            if (!stage) return;
+            stage.classList.remove('shutter-flash');
+            void stage.offsetWidth;
+            stage.classList.add('shutter-flash');
+            setTimeout(() => stage.classList.remove('shutter-flash'), 400);
+        }
+
         function capture() {
             if (!stream || cfg.videoEl.readyState < 2) {
                 showAlert('กล้องยังไม่พร้อม กรุณารอสักครู่หรือกดเปิดกล้องอีกครั้ง', 'warning');
@@ -183,6 +191,7 @@
             ctx.drawImage(cfg.videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
             ctx.restore();
 
+            triggerShutterFlash();
             photoDataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
             cfg.previewEl.src = photoDataUrl;
             cfg.previewEl.classList.remove('hidden');
@@ -230,9 +239,9 @@
         captureBtn: btnCapturePhoto,
         retakeBtn: btnRetakePhoto,
         statusEl: photoStatus,
-        readyText: '📷 กล้องพร้อมแล้ว กรุณามองตรงแล้วกดปุ่ม <strong>ถ่ายภาพหน้าตรง</strong>',
-        capturedText: '✅ <strong>ถ่ายภาพหน้าตรงยืนยันเรียบร้อยแล้ว</strong>',
-        requiredText: '⚠️ ต้องถ่ายภาพหน้าตรงจากกล้องสดจึงจะสามารถยืนยันการยืมได้',
+        readyText: 'กล้องพร้อมแล้ว กรุณามองตรงแล้วกดปุ่ม <strong>ถ่ายภาพหน้าตรง</strong>',
+        capturedText: '<strong>บันทึกภาพหน้าตรงยืนยันเรียบร้อยแล้ว</strong>',
+        requiredText: 'ต้องถ่ายภาพหน้าตรงจากกล้องสดจึงจะสามารถยืนยันการยืมได้',
         onChange: updateSubmitState
     });
 
@@ -245,9 +254,9 @@
         captureBtn: btnCaptureReturnPhoto,
         retakeBtn: btnRetakeReturnPhoto,
         statusEl: returnPhotoStatus,
-        readyText: '📷 กล้องพร้อมแล้ว กดปุ่ม <strong>ถ่ายภาพตอนคืน</strong> เพื่อยืนยัน',
-        capturedText: '✅ <strong>ถ่ายภาพยืนยันการคืนเรียบร้อยแล้ว</strong>',
-        requiredText: '⚠️ บังคับถ่ายภาพอุปกรณ์หรือผู้คืนจากกล้องสดก่อนยืนยันการคืน',
+        readyText: 'กล้องพร้อมแล้ว กดปุ่ม <strong>ถ่ายภาพตอนคืน</strong> เพื่อยืนยัน',
+        capturedText: '<strong>บันทึกภาพยืนยันการคืนเรียบร้อยแล้ว</strong>',
+        requiredText: 'บังคับถ่ายภาพอุปกรณ์หรือผู้คืนจากกล้องสดก่อนยืนยันการคืน',
         onChange: updateReturnSubmitState
     });
 
@@ -432,47 +441,57 @@
         selectedReturnBox.classList.remove('hidden');
     }
 
+    function replayCheckAnimation() {
+        const path = document.querySelector('#receiptModal .check-draw path');
+        if (!path) return;
+        path.style.animation = 'none';
+        void path.getBoundingClientRect();
+        path.style.animation = '';
+    }
+
     function showBorrowReceipt(log) {
         lastReceiptAction = 'borrow';
         const eq = equipmentCache.find(e => e.code === log.equipmentCode);
         const eqImgHtml = (eq && eq.imageUrl)
-            ? '<img src="' + escapeHtml(eq.imageUrl) + '" alt="รูปอุปกรณ์ที่ยืม" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border-strong);">'
+            ? '<img src="' + escapeHtml(eq.imageUrl) + '" alt="รูปอุปกรณ์ที่ยืม" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--border-strong);">'
             : '';
 
-        receiptTitle.textContent = '✅ บันทึกการยืมอุปกรณ์เรียบร้อย';
+        receiptTitle.textContent = 'บันทึกการยืมอุปกรณ์เรียบร้อย';
         receiptContent.innerHTML =
             '<div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">' +
                 '<div style="display:flex; gap:10px; flex-wrap:wrap;">' +
-                    '<img src="' + escapeHtml(log.photoUrl) + '" alt="ภาพยืนยันผู้ยืม" style="width:120px;height:120px;object-fit:cover;border-radius:12px;border:2px solid var(--border-strong);">' +
+                    '<img src="' + escapeHtml(log.photoUrl) + '" alt="ภาพยืนยันผู้ยืม" style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border-strong);">' +
                     eqImgHtml +
                 '</div>' +
                 '<div style="flex:1; min-width:200px;">' +
                     '<p style="margin:0 0 6px;"><strong>รหัสอ้างอิง:</strong> <span class="badge badge-code">' + escapeHtml(log.id) + '</span></p>' +
-                    '<p style="margin:0 0 6px;"><strong>รหัสนักศึกษา:</strong> ' + escapeHtml(log.studentId) + '</p>' +
+                    '<p style="margin:0 0 6px;"><strong>รหัสนักศึกษา:</strong> <span class="mono">' + escapeHtml(log.studentId) + '</span></p>' +
                     '<p style="margin:0 0 6px;"><strong>ชื่อ-สกุล:</strong> ' + escapeHtml(log.studentName) + '</p>' +
                     '<p style="margin:0 0 6px;"><strong>อุปกรณ์ที่ยืม:</strong> ' + escapeHtml(log.equipmentName) + ' (' + escapeHtml(log.equipmentCode) + ')</p>' +
                     '<p style="margin:0;"><strong>วัน-เวลายืม:</strong> ' + escapeHtml(formatThaiDateTime(log.borrowedAt)) + '</p>' +
                 '</div>' +
             '</div>';
         receiptModal.classList.add('open');
+        replayCheckAnimation();
     }
 
     function showReturnReceipt(log) {
         lastReceiptAction = 'return';
-        receiptTitle.textContent = '📥 บันทึกการคืนอุปกรณ์เรียบร้อย';
+        receiptTitle.textContent = 'บันทึกการคืนอุปกรณ์เรียบร้อย';
         const retImg = log && log.returnPhotoUrl ? log.returnPhotoUrl : '';
         receiptContent.innerHTML =
             '<div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">' +
-                (retImg ? '<img src="' + escapeHtml(retImg) + '" alt="ภาพยืนยันการคืน" style="width:130px;height:130px;object-fit:cover;border-radius:12px;border:2px solid var(--border-strong);">' : '') +
+                (retImg ? '<img src="' + escapeHtml(retImg) + '" alt="ภาพยืนยันการคืน" style="width:128px;height:128px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border-strong);">' : '') +
                 '<div style="flex:1; min-width:200px;">' +
                     '<p style="margin:0 0 6px;"><strong>อุปกรณ์ที่คืน:</strong> ' + escapeHtml(log ? log.equipmentName : '-') + ' (' + escapeHtml(log ? log.equipmentCode : '-') + ')</p>' +
-                    '<p style="margin:0 0 6px;"><strong>ผู้คืน:</strong> ' + escapeHtml(log ? log.studentId : '-') + ' — ' + escapeHtml(log ? log.studentName : '-') + '</p>' +
+                    '<p style="margin:0 0 6px;"><strong>ผู้คืน:</strong> <span class="mono">' + escapeHtml(log ? log.studentId : '-') + '</span> — ' + escapeHtml(log ? log.studentName : '-') + '</p>' +
                     '<p style="margin:0 0 6px;"><strong>วัน-เวลายืม:</strong> ' + escapeHtml(log ? formatThaiDateTime(log.borrowedAt) : '-') + '</p>' +
                     '<p style="margin:0 0 6px;"><strong>วัน-เวลาคืน:</strong> ' + escapeHtml(log ? formatThaiDateTime(log.returnedAt) : '-') + '</p>' +
                     (log && log.returnNote ? '<p style="margin:0;"><strong>หมายเหตุ:</strong> ' + escapeHtml(log.returnNote) + '</p>' : '') +
                 '</div>' +
             '</div>';
         receiptModal.classList.add('open');
+        replayCheckAnimation();
     }
 
     function resetAfterReceipt() {
@@ -543,8 +562,9 @@
             return;
         }
 
+        const originalHtml = btnSubmitBorrow.innerHTML;
         btnSubmitBorrow.disabled = true;
-        btnSubmitBorrow.textContent = '⏳ กำลังบันทึกข้อมูล...';
+        btnSubmitBorrow.textContent = 'กำลังบันทึกข้อมูล...';
 
         try {
             const res = await window.AppStorage.borrowEquipment({
@@ -558,7 +578,7 @@
             showAlert(err.message, 'danger');
             await loadAllState();
         } finally {
-            btnSubmitBorrow.textContent = '✅ ยืนยันการยืมอุปกรณ์';
+            btnSubmitBorrow.innerHTML = originalHtml;
             updateSubmitState();
         }
     });
@@ -581,8 +601,9 @@
             return;
         }
 
+        const originalHtml = btnSubmitReturn.innerHTML;
         btnSubmitReturn.disabled = true;
-        btnSubmitReturn.textContent = '⏳ กำลังบันทึกการคืน...';
+        btnSubmitReturn.textContent = 'กำลังบันทึกการคืน...';
 
         try {
             const res = await window.AppStorage.returnEquipment({
@@ -595,7 +616,7 @@
             showAlert(err.message, 'danger');
             await loadAllState();
         } finally {
-            btnSubmitReturn.textContent = '📥 ยืนยันการคืนอุปกรณ์';
+            btnSubmitReturn.innerHTML = originalHtml;
             updateReturnSubmitState();
         }
     });
@@ -641,7 +662,7 @@
         } else {
             footerStatus.textContent = 'สาขาคอมพิวเตอร์ศึกษา • โหมดไฟล์ในเครื่อง (IndexedDB)';
             if (location.protocol === 'file:') {
-                modeBanner.innerHTML = '💡 <strong>คำแนะนำ:</strong> แนะนำให้เปิดใช้งานผ่านไฟล์ <code>start.bat</code> หรือขึ้นเว็บ HTTPS (GitHub Pages) เพื่อเชื่อมต่อฐานข้อมูลและใช้งานกล้องเว็บแคมได้สมบูรณ์';
+                modeBanner.innerHTML = '<strong>คำแนะนำ:</strong> แนะนำให้เปิดใช้งานผ่านไฟล์ <code>start.bat</code> หรือขึ้นเว็บ HTTPS (GitHub Pages) เพื่อเชื่อมต่อฐานข้อมูลและใช้งานกล้องเว็บแคมได้สมบูรณ์';
                 modeBanner.classList.remove('hidden');
             }
         }
